@@ -167,9 +167,9 @@ $('nameForm').addEventListener('submit',e=>{e.preventDefault();
   if(!/^[A-Z]{3,8}$/.test(v)){$('err').textContent='Use 3 to 8 letters, A–Z only.';return;}
   NAME=v;try{ac=new (window.AudioContext||window.webkitAudioContext)();}catch(_){}
   $('start').style.display='none';$('game').style.display='block';t0=last=Date.now();
-  document.querySelectorAll('.mach').forEach(marks); if(location.hash!=='#start')preset(); rhythm(NAME);render();setInterval(tick,100);});
+  document.querySelectorAll('.mach').forEach(marks); if(location.hash==='#ball')preset(); rhythm(NAME);render();setInterval(tick,100);});
 /* mockup shortcut: start where the ball can be bought. Turns 0.06 kg of mass straight into Energy (the ledger still balances)
-   and buys everything before the ball. Add #start to the link for the normal opening. */
+   and buys everything before the flywheel. Only used when the link ends with #ball. */
 function preset(){ const x=0.06; S.mass-=x; S.kj+=x*1e5; S.chops=S.fires=S.feeds=S.ignites=1; for(let i=0;i<30;i++)chop();
   for(const id of ['furn','saw','fd0','ab0','ch2','fd1','ab1'])buy(P.find(p=>p.id===id)); S.maxKj=S.kj; prevE=S.kj; prevW=S.wood; }
 $('nameIn').addEventListener('input',()=>{$('err').textContent='';});
@@ -302,7 +302,7 @@ function physics(dt){
   /* screen edges */
   const W=pageW();
   if(ball.x<R){ball.x=R;bounceOff(1,0);} if(ball.x>W-R){ball.x=W-R;bounceOff(-1,0);}
-  if(ball.y<R){ball.y=R;bounceOff(0,1);} if(ball.y>floorY()){ball.y=floorY();bounceOff(0,-1);}
+  if(ball.y<R){ball.y=R;bounceOff(0,1);} if(ball.y>=floorY()){ ball.y=floorY(); ball.support=true; const k=S.ballE-PE(ball.y); if(k>0){S.kj+=k;S.ballE-=k;} ball.vx=ball.vy=0; }  /* the bottom of the page absorbs all of the ball's energy as Energy */
   /* machines */
   if(!ball.inChute) colliders().forEach(hitRect);
   payDeficit();
