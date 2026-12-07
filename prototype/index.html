@@ -134,7 +134,7 @@ function marks(el){ const w=el.dataset.word,side=el.dataset.side;if(!w||el.query
 /* tuning: 1 kg = 100,000 Energy. One chop = 1 g of wood. */
 const CHOP=0.001,FEED=0.001,HEATCAP=5,COOL=0.03,PREHEAT=0.5,LIFT=200;
 let NAME='',t0=0,last=0;
-const S={sawLvl:1,mass:10000,wood:0,kj:0,core:0,fly:0,ballE:0,committed:0,stock:0,bought:new Set(),
+const S={fireHeat:0,sawLvl:1,mass:10000,wood:0,kj:0,core:0,fly:0,ballE:0,committed:0,stock:0,bought:new Set(),
   fd:[false,false],ab:[false,false],set:[100,100],saw:false,ch:[{m:0,heat:0}],bump:Array(40).fill(false),transmitted:false,receiver:0,
   chops:0,fires:0,feeds:0,ignites:0,maxT:0,maxKj:0};
 let C0=S.mass*1e5;
@@ -170,7 +170,7 @@ $('nameIn').addEventListener('input',()=>{$('err').textContent='';});
 function chop(){ if(S.mass<CHOP)return; S.mass-=CHOP;S.wood+=CHOP;S.chops++; }
 $('chop').addEventListener('click',()=>{chop();render();});
 /* open fire: 10% of the wood's energy becomes Energy; the rest stays as heat (later the furnace's starting heat) */
-$('fire').addEventListener('click',()=>{ if(S.wood<CHOP-1e-9)return; const c=S.ch[0],E=CHOP*1e5; S.wood-=CHOP;S.kj+=E*0.01;c.heat+=E*0.99;S.fires++;render();});
+$('fire').addEventListener('click',()=>{ if(S.wood<CHOP-1e-9)return; const E=CHOP*1e5; S.wood-=CHOP;S.kj+=E*0.01;S.fireHeat+=E*0.99;S.fires++;render();});
 $('saw').addEventListener('click',()=>{S.saw=!S.saw;$('sawLbl').textContent='saw: '+(S.saw?'on':'off');});
 /* saw upgrade: each sharpening adds 0.5 g per sec; Energy price rises, kg stays the same */
 const SHARP_KG=0.1,sharpCost=()=>Math.round(1200*Math.pow(1.5,S.sawLvl-1)),sawRate=()=>0.5*S.sawLvl;
@@ -198,7 +198,7 @@ function act(a,i){ const c=S.ch[i];
 /* projects: a chain, shown one at a time */
 /* every machine costs Energy and kg: the kg is matter built into the machine (committed on the ledger) */
 const P=[
- {id:'furn',name:'Make furnace',kj:20,kg:0.5,done:()=>{$('mFire').classList.add('hid');addChamber(0);}},
+ {id:'furn',name:'Make furnace',kj:20,kg:0.5,done:()=>{$('mFire').classList.add('hid');S.core+=S.fireHeat;S.fireHeat=0;addChamber(0);}}, /* furnace starts at 0°; the fire's leftover heat goes to the CORE */
  {id:'saw',name:'Saw',kj:100,kg:0.2,done:()=>{show('saw');show('sharp');}},
  {id:'fd0',name:'Wood feeder I',kj:250,kg:0.5,done:()=>show('fd0')},
  {id:'ab0',name:'Auto burn I',kj:400,kg:0.3,done:()=>{show('ab0');show('setRow0');}},
@@ -237,14 +237,14 @@ $('lift').addEventListener('click',()=>{ if(ball.phase!=='idle'||S.fly<LIFT)retu
   $('rstate').textContent=ball.res?'resonant'+(ball.res>1?' ×'+ball.res:''):'—'; ball={...ball,phase:'lift',x:20,y:Y1}; requestAnimationFrame(anim);});
 $('clear').addEventListener('click',()=>{if(ball.phase!=='idle')return;S.stock+=S.bump.filter(Boolean).length;S.bump.fill(false);drawChute();render();});
 function hitBumper(){ const take=S.ballE*TAKE;S.ballE-=take; const c2=S.ch[1]||S.ch[0];
-  if(ball.res)S.kj+=take;else{S.kj+=take*0.8;c2.heat+=take*0.2;} if(ac)click(ac.currentTime,S.ballE/LIFT+TAKE);}
+  if(ball.res)S.kj+=take;else{S.kj+=take*0.8;S.core+=take*0.2;} /* all lost heat collects in the CORE */ if(ac)click(ac.currentTime,S.ballE/LIFT+TAKE);}
 let prev=0;
 function anim(ts){ const dt=prev?Math.min(0.05,(ts-prev)/1000):0.016;prev=ts;
   if(ball.phase==='lift'){ball.y-=dt*240;if(ball.y<=Y0-25){ball.y=Y0-25;ball.phase='over';}}
   else if(ball.phase==='over'){ball.x+=dt*120;if(ball.x>=85){ball.x=85;ball.phase='drop';ball.y=Y0;ball.v=0;ball.next=0;}}
   else if(ball.phase==='drop'){ ball.v+=G*dt;let ny=ball.y+ball.v*dt;
     while(ball.next<40&&slotY(ball.next)<=ny){ if(S.bump[ball.next]){ny=slotY(ball.next);ball.v*=Math.sqrt(1-TAKE);hitBumper();ball.next++;break;} ball.next++; }
-    ball.y=ny; if(ball.y>=Y1){ const c2=S.ch[1]||S.ch[0];S.kj+=S.ballE*0.9;c2.heat+=S.ballE*0.1;S.ballE=0; ball.phase='idle';ball.x=20;ball.y=Y1;prev=0;drawChute();render();return;} }
+    ball.y=ny; if(ball.y>=Y1){ const c2=S.ch[1]||S.ch[0];S.kj+=S.ballE*0.9;S.core+=S.ballE*0.1;S.ballE=0; ball.phase='idle';ball.x=20;ball.y=Y1;prev=0;drawChute();render();return;} }
   drawChute();requestAnimationFrame(anim);}
 function drawChute(){ let h=`<line x1="20" y1="${Y1}" x2="20" y2="${Y0-25}" stroke="#000"/><line x1="20" y1="${Y0-25}" x2="85" y2="${Y0-25}" stroke="#bbb" stroke-dasharray="3 3"/>
   <line x1="70" y1="${Y0}" x2="70" y2="${Y1}" stroke="#000"/><line x1="100" y1="${Y0}" x2="100" y2="${Y1}" stroke="#000"/>`;
@@ -281,6 +281,7 @@ function tick(){ const now=Date.now(),dt=(now-last)/1000;last=now;
   const draw=(S.saw?0.1:0)+(S.bought.has('rec')?0.2:0)+(S.bought.has('rot')?0.3:0)+S.fd.filter(Boolean).length*0.1+S.ab.filter(Boolean).length*0.1;
   const d=Math.min(S.kj,draw*dt);S.kj-=d;S.core+=d;
   /* furnaces always cool toward 0°; the heat they lose flows into the broken CORE */
+  {const fl=S.fireHeat*(1-Math.exp(-COOL*dt));S.fireHeat-=fl;S.core+=fl;}
   S.ch.forEach(c=>{const loss=c.heat*(1-Math.exp(-COOL*dt));c.heat-=loss;S.core+=loss;});
   if(S.saw){sawT+=dt;const iv=1/sawRate();while(sawT>=iv){sawT-=iv;chop();}} /* 1 g per cut */
   /* feeder: 1 g per sec from the pile into the furnace (same preheat cost as adding by hand) */
@@ -291,7 +292,7 @@ function tick(){ const now=Date.now(),dt=(now-last)/1000;last=now;
   if(S.bought.has('rot')&&S.ch[1]){ const r=+$('rate').value/100,[a,b]=S.ch,hot=a.heat>=b.heat?a:b,cold=hot===a?b:a;
     const q=r*0.02*(hot.heat-cold.heat)/2*dt; if(q>0){const w=q*(T(hot)-T(cold))/Math.max(1,T(hot));hot.heat-=q;S.fly+=w;cold.heat+=q-w;} }
   if(S.bought.has('rec')){sampleT+=dt;if(sampleT>=0.5){sampleT=0;sample();drawRec();}}
-  const tot=(S.mass+S.wood)*1e5+S.kj+S.core+S.ch.reduce((s,c)=>s+c.m*1e5+c.heat,0)+S.fly+S.ballE+S.committed;
+  const tot=(S.mass+S.wood)*1e5+S.kj+S.core+S.ch.reduce((s,c)=>s+c.m*1e5+c.heat,0)+S.fly+S.ballE+S.committed+S.fireHeat;
   if(Math.abs(tot-C0)>1)console.warn('ledger drift',tot-C0);
   /* per-second rates for resources, smoothed over a few seconds; shown once any automatic machine is on */
   if(dt>0){const a=1-Math.exp(-dt/3);rateW+=a*((S.wood-prevW)/dt-rateW);rateE+=a*((S.kj-prevE)/dt-rateE);} prevW=S.wood;prevE=S.kj;
