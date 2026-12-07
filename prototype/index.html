@@ -181,8 +181,7 @@ function addChamber(i){ const d=document.createElement('div');d.className='mach 
   d.innerHTML=`<h4>FURNACE ${i?'II':'I'}</h4>
   <div class="row"><span>Temperature</span><span id="t${i}">0°</span></div>
   <div class="row"><span>Wood inside</span><span id="m${i}">0.000 kg</span></div>
-  <div class="btns"><button data-a="feed" data-c="${i}">add wood <span class="gain" id="gFeed${i}"></span></button><button id="ig${i}" class="${i?'':'hid'}" data-a="ignite" data-c="${i}">burn <span class="gain" id="gIg${i}"></span><span class="gain" id="gPg${i}"></span></button>
-  <button id="vt${i}" class="${i?'':'hid'}" data-a="vent" data-c="${i}">vent <span class="gain" id="gVt${i}"></span></button></div>
+  <div class="btns"><button data-a="feed" data-c="${i}">add wood <span class="gain" id="gFeed${i}"></span></button><button id="ig${i}" class="${i?'':'hid'}" data-a="ignite" data-c="${i}">burn <span class="gain" id="gIg${i}"></span><span class="gain" id="gPg${i}"></span></button></div>
   <div class="btns"><button id="fd${i}" class="hid"><span id="fdL${i}">feeder: off</span> <span class="gain">+1.0 g per sec</span></button><button id="ab${i}" class="hid"><span id="abL${i}">auto burn: off</span> <span class="gain" id="gAb${i}"></span></button></div>
   <div class="row hid" id="setRow${i}"><span>Burn below</span><span><input type="range" id="set${i}" min="0" max="200" step="5" value="100" aria-label="Burn below temperature"> <span id="setV${i}">100°</span></span></div>`;
   d.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(b)act(b.dataset.a,i);});
@@ -194,7 +193,6 @@ function addChamber(i){ const d=document.createElement('div');d.className='mach 
 function act(a,i){ const c=S.ch[i];
   if(a==='feed'){ const cost=c.heat>0?Math.min(PREHEAT,S.kj):0; if(S.wood<FEED-1e-9)return; S.wood-=FEED;c.m+=FEED;S.kj-=cost;c.heat+=cost;S.feeds++; }
   if(a==='ignite'&&c.m>0){ const E=c.m*1e5,e=eff(T(c)); S.kj+=E*e;c.heat+=E*(1-e);c.m=0;S.ignites++ }
-  if(a==='vent'){ S.mass+=c.heat/1e5;c.heat=0; }
   render(); }
 
 /* projects: a chain, shown one at a time */
@@ -307,15 +305,14 @@ function reveal(){
   if(S.chops>0){show('woodRow'); if(!S.bought.has('furn'))show('mFire');}
   if(S.fires>0){show('eRow');show('upWrap');}
   if(S.feeds>0&&$('ig0'))show('ig0');
-  if(S.bought.has('furn')){S.maxT=Math.max(S.maxT,...S.ch.map(T)); if(S.maxT>=90)show('vt0');}
-  if(S.maxKj>=5)show('pProj');
+    if(S.maxKj>=5)show('pProj');
 }
 function render(){ S.maxKj=Math.max(S.maxKj,S.kj); reveal();
   $('mass').textContent=kg(S.mass); $('wood').textContent=kg(S.wood); $('kj').textContent=fmt(S.kj);
   const s=Math.floor((Date.now()-t0)/1000);$('up').textContent=[s/3600,s/60%60,s%60].map(x=>String(Math.floor(x)).padStart(2,'0')).join(':');
   S.ch.forEach((c,i)=>{const t=$('t'+i);if(t){const tc=T(c);t.textContent=deg(tc);t.style.color=tc>100?`rgb(${Math.round(Math.min(1,(tc-100)/100)*210)},0,0)`:'';$('m'+i).textContent=kg(c.m);
     const e=eff(tc); $('gFeed'+i).textContent='+'+grams(FEED);
-    $('gIg'+i).textContent=c.m>0?'+'+fmt(c.m*1e5*e)+' Energy':'+0 Energy'; $('gPg'+i).textContent=fmt(100*e)+' per g'; $('gAb'+i).textContent='below '+S.set[i]+'°'; $('gVt'+i).textContent='+'+grams(c.heat/1e5);}});
+    $('gIg'+i).textContent=c.m>0?'+'+fmt(c.m*1e5*e)+' Energy':'+0 Energy'; $('gPg'+i).textContent=fmt(100*e)+' per g'; $('gAb'+i).textContent='below '+S.set[i]+'°';}});
   $('gSaw').textContent='+'+sawRate().toFixed(1)+' g per sec';
   $('gSharp').textContent='+0.5 g per sec · '+fmt(sharpCost())+' Energy · '+SHARP_KG+' kg'; $('sharp').disabled=S.kj<sharpCost()||S.mass<SHARP_KG;
   $('gChop').textContent='+'+grams(CHOP)+' wood'; $('gFire').textContent='+'+fmt(CHOP*1e5*0.01)+' Energy'; $('gEng').textContent='+'+fmt(S.fly)+' Energy';
