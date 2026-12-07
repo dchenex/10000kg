@@ -133,7 +133,7 @@ function marks(el){ const w=el.dataset.word,side=el.dataset.side;if(!w||el.query
   el.appendChild(s);}
 
 /* tuning: 1 kg = 100,000 Energy. One chop = 1 g of wood. */
-/* the CORE collects all heat; it must reach 10,000° before it runs */
+/* the CORE collects all heat; it must reach 10,000° before it runs. Hidden from the player for now. */
 const CORE_CAP=10,CORE_NEED=10000;
 const CHOP=0.001,FEED=0.001,HEATCAP=5,COOL=0.03,PREHEAT=0.5,LIFT=200;
 let NAME='',t0=0,last=0;
@@ -210,8 +210,7 @@ const P=[
  {id:'ab1',name:'Auto burn II',kj:1200,kg:0.3,done:()=>{show('ab1');show('setRow1');}},
  {id:'rec',name:'Recorder',kj:3000,kg:0.3,done:()=>{show('mRec');buildPens();}},
  {id:'rot',name:'Flywheel',kj:8000,kg:5,done:()=>show('mRot')},
- {id:'ball',name:'Ball',kj:500,kg:1,done:()=>{S.stock+=5;show('colBall');drawChute();}},
- {id:'core',name:'Conduit',kj:20000,kg:10,done:()=>show('mCore')}];
+ {id:'ball',name:'Ball',kj:500,kg:1,done:()=>{S.stock+=5;show('colBall');drawChute();}},];
 const BUMP={id:'bmp',name:'Bumpers ×5',kj:1000,kg:0.1};
 const nB={};const grow=p=>Math.pow(1.3,nB[p.id]||0);
 const price=p=>Math.round(p.kj*grow(p)),mprice=p=>p.kg; /* similar machines always cost the same mass */
@@ -226,7 +225,7 @@ $('projects').addEventListener('click',e=>{const b=e.target.closest('button');if
   const c=price(p),m=mprice(p); if(S.kj<c||S.mass<m)return; S.kj-=c;S.mass-=m;S.committed+=c+m*1e5; prevE-=c; /* purchases don't count toward the per-second rate */
   nB[p.id]=(nB[p.id]||0)+1;S.bought.add(p.id); if(p===BUMP)S.stock+=5; else p.done(); addKg(BOX[p.id],m); render();});
 /* kg built into each machine, shown small in its top-right corner; upgrades add to their machine */
-const BOX={furn:'mCh0',ch2:'mCh1',saw:'mWood',fd0:'mCh0',ab0:'mCh0',fd1:'mCh1',ab1:'mCh1',rec:'mRec',rot:'mRot',ball:'mBall',core:'mCore',bmp:'mBall'};const MKG={};
+const BOX={furn:'mCh0',ch2:'mCh1',saw:'mWood',fd0:'mCh0',ab0:'mCh0',fd1:'mCh1',ab1:'mCh1',rec:'mRec',rot:'mRot',ball:'mBall',bmp:'mBall'};const MKG={};
 function addKg(id,m){ const box=$(id);if(!box)return; MKG[id]=Math.round(((MKG[id]||0)+m)*1000)/1000;
   let el=box.querySelector('.kgc'); if(!el){el=document.createElement('span');el.className='kgc';box.appendChild(el);} el.textContent=MKG[id].toLocaleString(undefined,{maximumFractionDigits:3})+' kg'; }
 
