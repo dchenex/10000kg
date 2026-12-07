@@ -11,6 +11,9 @@ Game-wide rules for anyone (human or Claude) changing this repo. The full design
 - Text only, except very simple graphics for later mechanics.
 - **Every machine is its own bordered box.** Each border hides a resonance word as notches in the bumper alphabet. Upgrades live inside their machine's box.
 - No tabs. Anything that has appeared stays on the page.
+- **Buttons never move.** Fixed button sizes; reserve space for anything that appears later; new machines only appear below or to the right of existing ones.
+- Each machine shows the kg built into it in small text in its corner.
+- Once any automatic machine is on, each resource shows its + or − per second.
 
 ## Pacing
 - The game starts with one button (chop wood). Introduce one element at a time; each appears only after the previous one is used.
