@@ -9,7 +9,7 @@ Game-wide rules for anyone (human or Claude) changing this repo. The full design
 ## Look
 - Universal Paperclips style: one plain web page, black text on white, light mode only.
 - Text only, except very simple graphics for later mechanics.
-- **Every machine is its own bordered box.** Each border hides a resonance word as notches in the bumper alphabet. Upgrades live inside their machine's box.
+- **Every machine is its own bordered box.** Each border hides a resonance word as notches in the bumper alphabet. A machine's upgrades and automation live inside its box.
 - No tabs. Anything that has appeared stays on the page.
 - **Buttons never move.** Fixed button sizes; reserve space for anything that appears later; new machines only appear below or to the right of existing ones.
 - Each machine shows the kg built into it in small text in its corner.

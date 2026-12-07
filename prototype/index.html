@@ -79,10 +79,6 @@ canvas{width:100%;height:110px;border:1px solid var(--line);display:block}
       <div class="mach hid" id="mFire" data-word="ASH" data-side="top"><h4>FIRE</h4>
         <div class="btns"><button id="fire">set fire <span class="gain" id="gFire"></span></button></div></div>
       <div id="chambers" style="display:contents"></div>
-      <div class="mach hid" id="mLink0" data-word="NOTE" data-side="left"><h4>FEED ARM I</h4>
-        <div class="btns"><button id="auto0" data-c="0">arm: off</button></div></div>
-      <div class="mach hid" id="mLink1" data-word="TIDE" data-side="left"><h4>FEED ARM II</h4>
-        <div class="btns"><button id="auto1" data-c="1">arm: off</button></div></div>
     </div>
     <div class="col proj hid" id="pProj"><div><h3>Projects</h3><div id="projects"></div></div></div>
     <div class="col">
@@ -112,7 +108,7 @@ canvas{width:100%;height:110px;border:1px solid var(--line);display:block}
 const AL={A:'00100',B:'10101',C:'01001',D:'01100',E:'10000',F:'11100',G:'11010',H:'10010',I:'00001',J:'01101',K:'01110',L:'01010',M:'00101',N:'11000',O:'00010',P:'10110',Q:'00111',R:'10001',S:'10100',T:'01000',U:'00110',V:'10011',W:'00011',X:'01011',Y:'11001',Z:'11110'};
 const REV={};for(const k in AL)REV[AL[k]]=k;
 /* resonance words: each one is hidden on a machine's border */
-const WORDS=new Set(['OAK','ASH','ONE','TWO','NOTE','TIDE','ECHO','TURN','STONE','HEART']);
+const WORDS=new Set(['OAK','ASH','ONE','TWO','ECHO','TURN','STONE','HEART']);
 const $=id=>document.getElementById(id);
 const fmt=n=>Math.floor(n).toLocaleString();
 const kg=n=>n.toLocaleString(undefined,{minimumFractionDigits:3,maximumFractionDigits:3})+' kg';
@@ -174,7 +170,6 @@ $('chop').addEventListener('click',()=>{chop();render();});
 /* open fire: 10% of the wood's energy becomes Energy; the rest stays as heat (later the furnace's starting heat) */
 $('fire').addEventListener('click',()=>{ if(S.wood<CHOP-1e-9)return; const c=S.ch[0],E=CHOP*1e5; S.wood-=CHOP;S.kj+=E*0.01;c.heat+=E*0.99;S.fires++;render();});
 $('saw').addEventListener('click',()=>{S.saw=!S.saw;$('saw').textContent='saw: '+(S.saw?'on':'off');});
-[0,1].forEach(i=>$('auto'+i).addEventListener('click',()=>{S.auto[i]=!S.auto[i];$('auto'+i).textContent='arm: '+(S.auto[i]?'on':'off');}));
 
 /* furnaces, one box each */
 function addChamber(i){ const d=document.createElement('div');d.className='mach new';d.id='mCh'+i;d.dataset.word=i?'TWO':'ONE';d.dataset.side=i?'bottom':'right';
@@ -182,9 +177,12 @@ function addChamber(i){ const d=document.createElement('div');d.className='mach 
   <div class="row"><span>Temperature</span><span id="t${i}">0°</span></div>
   <div class="row"><span>Wood inside</span><span id="m${i}">0.000 kg</span></div>
   <div class="btns"><button data-a="feed" data-c="${i}">add wood <span class="gain" id="gFeed${i}"></span></button><button id="ig${i}" class="${i?'':'ghost'}" data-a="ignite" data-c="${i}">burn <span class="gain" id="gIg${i}"></span></button>
-  <button id="vt${i}" class="${i?'':'ghost'}" data-a="vent" data-c="${i}">vent <span class="gain" id="gVt${i}"></span></button></div>`;
+  <button id="vt${i}" class="${i?'':'ghost'}" data-a="vent" data-c="${i}">vent <span class="gain" id="gVt${i}"></span></button></div>
+  <div class="btns"><button id="auto${i}" class="ghost">arm: off</button></div>`;
   d.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(b)act(b.dataset.a,i);});
-  $('chambers').appendChild(d);marks(d);}
+  $('chambers').appendChild(d);marks(d);
+  /* the feed arm (automation) lives in its furnace's box; its slot is reserved from the start */
+  $('auto'+i).addEventListener('click',()=>{S.auto[i]=!S.auto[i];$('auto'+i).textContent='arm: '+(S.auto[i]?'on':'off');});}
 function act(a,i){ const c=S.ch[i];
   if(a==='feed'){ const cost=c.heat>0?Math.min(PREHEAT,S.kj):0; if(S.wood<FEED-1e-9)return; S.wood-=FEED;c.m+=FEED;S.kj-=cost;c.heat+=cost;S.feeds++; }
   if(a==='ignite'&&c.m>0){ const E=c.m*1e5,e=eff(T(c)); S.kj+=E*e;c.heat+=E*(1-e);c.m=0;S.ignites++ }
@@ -197,8 +195,8 @@ const P=[
  {id:'furn',name:'Make furnace',kj:20,kg:0.5,done:()=>{$('mFire').classList.add('hid');addChamber(0);}},
  {id:'ch2',name:'Second furnace',kj:300,kg:0.5,done:()=>{S.ch.push({m:0,heat:0});addChamber(1);}},
  {id:'saw',name:'Saw',kj:800,kg:0.2,done:()=>show('saw')},
- {id:'af0',name:'Feed arm I',kj:1500,kg:0.5,done:()=>show('mLink0')},
- {id:'af1',name:'Feed arm II',kj:1500,kg:0.5,done:()=>show('mLink1')},
+ {id:'af0',name:'Feed arm I',kj:1500,kg:0.5,done:()=>show('auto0')},
+ {id:'af1',name:'Feed arm II',kj:1500,kg:0.5,done:()=>show('auto1')},
  {id:'rec',name:'Recorder',kj:3000,kg:0.3,done:()=>{show('mRec');buildPens();}},
  {id:'rot',name:'Flywheel',kj:8000,kg:5,done:()=>show('mRot')},
  {id:'ball',name:'Ball',kj:500,kg:1,done:()=>{S.stock+=5;show('colBall');drawChute();}},
@@ -217,7 +215,7 @@ $('projects').addEventListener('click',e=>{const b=e.target.closest('button');if
   const c=price(p),m=mprice(p); if(S.kj<c||S.mass<m)return; S.kj-=c;S.mass-=m;S.committed+=c+m*1e5; prevE-=c; /* purchases don't count toward the per-second rate */
   nB[p.id]=(nB[p.id]||0)+1;S.bought.add(p.id); if(p===BUMP)S.stock+=5; else p.done(); addKg(BOX[p.id],m); render();});
 /* kg built into each machine, shown small in its top-right corner; upgrades add to their machine */
-const BOX={furn:'mCh0',ch2:'mCh1',saw:'mWood',af0:'mLink0',af1:'mLink1',rec:'mRec',rot:'mRot',ball:'mBall',core:'mCore',bmp:'mBall'};const MKG={};
+const BOX={furn:'mCh0',ch2:'mCh1',saw:'mWood',af0:'mCh0',af1:'mCh1',rec:'mRec',rot:'mRot',ball:'mBall',core:'mCore',bmp:'mBall'};const MKG={};
 function addKg(id,m){ const box=$(id);if(!box)return; MKG[id]=Math.round(((MKG[id]||0)+m)*1000)/1000;
   let el=box.querySelector('.kgc'); if(!el){el=document.createElement('span');el.className='kgc';box.appendChild(el);} el.textContent=MKG[id].toLocaleString(undefined,{maximumFractionDigits:3})+' kg'; }
 
