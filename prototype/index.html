@@ -193,7 +193,8 @@ function addChamber(i){ const d=document.createElement('div');d.className='mach 
   <div class="btns"><button data-a="feed" data-c="${i}">add wood <span class="gain" id="gFeed${i}"></span></button><button id="ig${i}" class="${i?'':'hid'}" data-a="ignite" data-c="${i}">burn <span class="gain" id="gIg${i}"></span><span class="gain" id="gPg${i}"></span></button></div>
   <div class="btns"><button id="fd${i}" class="hid"><span id="fdL${i}">feeder: off</span> <span class="gain" id="gFd${i}"></span></button><button id="ab${i}" class="hid"><span id="abL${i}">auto burn: off</span> <span class="gain" id="gAb${i}"></span></button></div>
   <div class="btns"><button id="fu${i}" class="hid wide">faster feeder <span class="gain" id="gFu${i}"></span></button></div>
-  <div class="row hid" id="setRow${i}"><span>Burn below</span><span><input type="range" id="set${i}" min="0" max="200" step="5" value="100" aria-label="Burn below temperature"> <span id="setV${i}">100°</span></span></div>`;
+  <div class="hid" id="setRow${i}"><div class="row"><span>Burn below</span><span id="setV${i}">100°</span></div>
+  <input type="range" id="set${i}" min="0" max="200" step="1" value="100" aria-label="Burn below temperature" style="width:100%;display:block;margin:4px 0 2px"></div>`;
   d.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(b)act(b.dataset.a,i);});
   $('chambers').appendChild(d);marks(d);
   /* automation lives in its furnace's box: the feeder moves wood from the pile in; auto burn burns below a set temperature */
