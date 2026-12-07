@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>10,000kg mockup</title>
 <style>
-/* VOICE: Universal Paperclips — plain, quiet, cryptic
-   IDEA: an operator's page that grows one element at a time
-   PICTURE: the ball lift and bumper chute up the side of the screen, late game
+/* VOICE: Universal Paperclips — plain, quiet, simple words
+   IDEA: an operator's page that grows one machine at a time; every machine is a bordered box
+   PICTURE: notches on each border secretly spell a resonance word in the bumper alphabet
    COLOUR and TYPE: black ink on white, light mode only; Times
-   LAYOUT: Paperclips columns that wrap; the chute column on the right */
+   LAYOUT: Paperclips columns that wrap; the ball chute on the right */
 :root{color-scheme:light;--bg:#fff;--ink:#000;--dim:#777;--line:#bbb}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Times New Roman",Times,serif;overflow-x:clip}
@@ -32,63 +32,71 @@ select,input{font:inherit;font-size:16px;accent-color:#000}
 #err{color:#a00;font-size:14px;min-height:20px}
 </style>
 <section id="start">
-  <p>Station designation</p>
-  <form id="nameForm"><input id="nameIn" maxlength="8" autocomplete="off" placeholder="KESTREL" aria-label="Station designation">
+  <p>Station name</p>
+  <form id="nameForm"><input id="nameIn" maxlength="8" autocomplete="off" placeholder="KESTREL" aria-label="Station name">
   <div id="err"></div><button>Begin</button></form>
   <p class="note">A–Z, 3 to 8 letters. Mockup of the 10,000kg page; sound on.</p>
 </section>
 
 <style>
 #game{display:none;padding:12px max(3vw,12px) 40px}
-#top{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 24px;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:14px}
+#top{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 24px;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:18px}
 #mass{font-size:26px}
 #blink{display:inline-block;width:10px;height:10px;background:#000;visibility:hidden;margin-left:6px}
-#cols{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start}
-.col{width:280px;display:flex;flex-direction:column;gap:20px}
-.panel h3{font-size:15px;font-weight:bold;margin:0 0 4px;border-bottom:1px solid var(--line);padding-bottom:2px}
+#cols{display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start}
+.col{width:280px;display:flex;flex-direction:column;gap:22px}
 .row{display:flex;justify-content:space-between;gap:8px}
-.btns{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}
+.mach{position:relative;border:1px solid #000;padding:8px 12px 10px}
+.mach h4{font-size:13px;font-weight:bold;margin:0 0 6px}
+.marks{position:absolute;pointer-events:none;overflow:visible}
+.proj h3{font-size:15px;font-weight:bold;margin:0 0 4px;border-bottom:1px solid var(--line);padding-bottom:2px}
 .proj button{display:block;width:100%;text-align:left;margin:4px 0;white-space:normal}
 canvas{width:100%;height:110px;border:1px solid var(--line);display:block}
 </style>
 <section id="game">
   <div id="top">
     <span id="mass">10,000.000 kg</span>
-    <span id="upWrap" class="hid">uptime <span id="up">00:00:00</span></span><span id="blink"></span>
+    <span id="upWrap" class="hid">running <span id="up">00:00:00</span></span><span id="blink"></span>
     <span class="note">Mockup with made-up tuning values</span>
   </div>
   <div id="cols">
-    <div class="col">
-      <div class="panel" id="pComb"><h3 id="combTitle" class="hid">COMBUSTION</h3>
-        <div class="btns"><button id="chop">chop wood</button><button id="fire" class="hid">set fire</button><button id="saw" class="hid">saw: off</button></div>
-        <div class="row hid" id="woodRow"><span>wood</span><span id="wood">0.000 kg</span></div>
+    <div class="col" id="col1">
+      <div>
+        <div class="row hid" id="woodRow"><span>Wood</span><span id="wood">0.000 kg</span></div>
         <div class="row hid" id="eRow"><span>Energy</span><span id="kj">0</span></div>
-        <div id="chambers"></div>
       </div>
-      <div class="panel proj hid" id="pProj"><h3>Projects</h3><div id="projects"></div></div>
+      <div class="mach" id="mWood" data-word="OAK" data-side="bottom"><h4>WOODPILE</h4>
+        <div class="btns"><button id="chop">chop wood</button></div></div>
+      <div class="mach hid" id="mFire" data-word="ASH" data-side="top"><h4>FIRE</h4>
+        <div class="btns"><button id="fire">set fire</button></div></div>
+      <div id="chambers" style="display:contents"></div>
+      <div class="mach hid" id="mSaw" data-word="TEN" data-side="right"><h4>SAW</h4>
+        <div class="btns"><button id="saw">saw: off</button></div></div>
+      <div class="mach hid" id="mLink0" data-word="NOTE" data-side="left"><h4>FEED ARM I</h4>
+        <div class="btns"><button id="auto0" data-c="0">feed arm: off</button></div></div>
+      <div class="mach hid" id="mLink1" data-word="TIDE" data-side="left"><h4>FEED ARM II</h4>
+        <div class="btns"><button id="auto1" data-c="1">feed arm: off</button></div></div>
+      <div class="proj hid" id="pProj"><h3>Projects</h3><div id="projects"></div></div>
     </div>
     <div class="col">
-      <div class="panel hid" id="pRes"><h3>RESONANCE</h3>
-        <div class="row"><span>transfer</span><input type="range" id="rate" min="0" max="100" value="0" aria-label="transfer rate"></div>
-        <div class="row"><span>ω</span><span id="omega">0.00</span></div>
-        <div class="btns"><button id="engage">engage</button></div>
-        <div id="ballCtl" class="hid">
-          <div class="row"><span>bumpers</span><span id="stock">0</span></div>
-          <div class="row"><span>state</span><span id="rstate">—</span></div>
-          <div class="btns"><button id="lift">lift</button><button id="clear">clear</button></div>
-        </div>
-      </div>
-      <div class="panel hid" id="pCore"><h3>CORE</h3>
-        <div class="row"><span>status</span><span>fault</span></div>
-        <div class="row"><span>store</span><span>—</span></div>
-      </div>
-      <div class="panel hid" id="pRec"><h3>RECORDER</h3>
+      <div class="mach hid" id="mRot" data-word="TURN" data-side="top"><h4>FLYWHEEL</h4>
+        <div class="row"><span>Heat flow</span><input type="range" id="rate" min="0" max="100" value="0" aria-label="Heat flow"></div>
+        <div class="row"><span>Spin</span><span id="omega">0.00</span></div>
+        <div class="btns"><button id="engage">take Energy</button></div></div>
+      <div class="mach hid" id="mCore" data-word="HEART" data-side="bottom"><h4>CORE</h4>
+        <div class="row"><span>Status</span><span>broken</span></div>
+        <div class="row"><span>Stored</span><span>—</span></div></div>
+      <div class="mach hid" id="mRec" data-word="ECHO" data-side="right"><h4>RECORDER</h4>
         <canvas id="rec" width="560" height="220"></canvas>
-        <div class="btns" id="pens"></div>
-      </div>
+        <div class="btns" id="pens"></div></div>
     </div>
-    <div class="col hid" id="pBall" style="width:150px">
-      <div class="panel"><h3>&nbsp;</h3><svg id="chute" viewBox="0 0 150 660" width="150" height="660" aria-label="Ball lift and chute"></svg></div>
+    <div class="col hid" id="colBall" style="width:190px">
+      <div class="mach" id="mBall" data-word="STONE" data-side="left"><h4>BALL</h4>
+        <div class="row"><span>Bumpers</span><span id="stock">0</span></div>
+        <div class="row"><span>State</span><span id="rstate">—</span></div>
+        <div class="btns"><button id="lift">lift</button><button id="clear">clear</button></div>
+        <svg id="chute" viewBox="0 0 150 660" width="150" height="660" aria-label="Ball lift and chute" style="display:block;margin-top:8px"></svg></div>
     </div>
   </div>
 </section>
@@ -97,21 +105,35 @@ canvas{width:100%;height:110px;border:1px solid var(--line);display:block}
 {
 const AL={A:'00100',B:'10101',C:'01001',D:'01100',E:'10000',F:'11100',G:'11010',H:'10010',I:'00001',J:'01101',K:'01110',L:'01010',M:'00101',N:'11000',O:'00010',P:'10110',Q:'00111',R:'10001',S:'10100',T:'01000',U:'00110',V:'10011',W:'00011',X:'01011',Y:'11001',Z:'11110'};
 const REV={};for(const k in AL)REV[AL[k]]=k;
-const WORDS=new Set(['ONE','TEN','NOTE','TIDE','STONE']);
+/* resonance words: each one is hidden on a machine's border */
+const WORDS=new Set(['OAK','ASH','ONE','TWO','TEN','NOTE','TIDE','ECHO','TURN','STONE','HEART']);
 const $=id=>document.getElementById(id);
 const fmt=n=>Math.floor(n).toLocaleString();
 const kg=n=>n.toLocaleString(undefined,{minimumFractionDigits:3,maximumFractionDigits:3})+' kg';
+const deg=n=>fmt(n)+'°';
 const ROMAN=['I','II','III','IV','V','VI','VII','VIII'];
 const show=id=>{const el=$(id);if(el.classList.contains('hid')){el.classList.remove('hid');el.classList.add('new');}};
 
-/* tuning: 1 kg = 100,000 Energy. One chop = 1 g of wood = 100 Energy if burned perfectly. */
+/* border notches: one group of 5 notch positions per letter, a notch where the letter has a bumper */
+const NS=4,NG=9;
+function marks(el){ const w=el.dataset.word,side=el.dataset.side;if(!w||el.querySelector('.marks'))return;
+  const len=w.length*(5*NS+NG)-NG,vert=side==='left'||side==='right';let lines='';
+  [...w].forEach((ch,d)=>[...AL[ch]].forEach((b,j)=>{ if(b!=='1')return; const p=d*(5*NS+NG)+j*NS+1;
+    lines+=vert?`<line x1="0" y1="${p}" x2="6" y2="${p}"/>`:`<line x1="${p}" y1="0" x2="${p}" y2="6"/>`;}));
+  const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('class','marks');s.setAttribute('aria-hidden','true');
+  s.setAttribute('width',vert?6:len);s.setAttribute('height',vert?len:6);s.innerHTML=`<g stroke="#000" stroke-width="1">${lines}</g>`;
+  const off=18+(w.charCodeAt(0)%3)*10+'px';
+  Object.assign(s.style,side==='top'?{top:'-3.5px',right:off}:side==='bottom'?{bottom:'-3.5px',left:off}:side==='left'?{left:'-3.5px',top:off}:{right:'-3.5px',bottom:off});
+  el.appendChild(s);}
+
+/* tuning: 1 kg = 100,000 Energy. One chop = 1 g of wood. */
 const CHOP=0.001,FEED=0.001,HEATCAP=0.05,PREHEAT=0.5,LIFT=200;
 let NAME='',t0=0,last=0;
 const S={mass:10000,wood:0,kj:0,core:0,fly:0,ballE:0,committed:0,stock:0,bought:new Set(),
-  auto:[false,false],saw:false,ch:[{m:0,heat:0,burns:0}],bump:Array(40).fill(false),transmitted:false,receiver:0,
+  auto:[false,false],saw:false,ch:[{m:0,heat:0}],bump:Array(40).fill(false),transmitted:false,receiver:0,
   chops:0,fires:0,feeds:0,ignites:0,maxT:0,maxKj:0};
 let C0=S.mass*1e5;
-const T=c=>c.heat/HEATCAP; /* heat → K */
+const T=c=>c.heat/HEATCAP;
 const eff=t=>0.1+0.8*Math.exp(-(((t-10000)/5000)**2));
 
 /* audio */
@@ -120,7 +142,7 @@ function click(when,amp){ if(!ac)return; const o=ac.createOscillator(),g=ac.crea
   o.frequency.value=900;o.type='square';g.gain.setValueAtTime(0.0001,when);g.gain.exponentialRampToValueAtTime(Math.max(0.002,0.25*amp),when+0.005);
   g.gain.exponentialRampToValueAtTime(0.0001,when+0.08);o.connect(g).connect(ac.destination);o.start(when);o.stop(when+0.1);}
 
-/* chute geometry and alphabet rhythm */
+/* chute geometry and rhythm */
 const Y0=50,Y1=630,SL=(Y1-Y0)/40,slotY=i=>Y0+(i+0.5)*SL,G=1500,TAKE=0.3;
 function hits(layout){ let y=Y0,v=0,t=0,e=1,out=[];
   for(let i=0;i<40;i++){ if(!layout[i])continue; const dy=slotY(i)-y; const dt=(-v+Math.sqrt(v*v+2*G*dy))/G;
@@ -128,51 +150,51 @@ function hits(layout){ let y=Y0,v=0,t=0,e=1,out=[];
 const layoutOf=name=>{const a=[];for(let d=0;d<8;d++){const p=AL[name[d]]||'00000';for(const ch of p)a.push(ch==='1');}return a;};
 function rhythm(name){ if(!ac)return; const now=ac.currentTime+0.3;
   for(const h of hits(layoutOf(name))){click(now+h.t*1.6,h.amp);setTimeout(()=>{$('blink').style.visibility='visible';setTimeout(()=>$('blink').style.visibility='hidden',70);},(0.3+h.t*1.6)*1000);} }
-function readLayout(){ let s='';for(let d=0;d<8;d++){const p=S.bump.slice(d*5,d*5+5).map(b=>b?'1':'0').join('');s+=p==='00000'?' ':(REV[p]||'?');}return s.replace(/ +$/,'');}
+function readLayout(){ let s='';for(let d=0;d<8;d++){const p=S.bump.slice(d*5,d*5+5).map(b=>b?'1':'0').join('');s+=p==='00000'?' ':(REV[p]||'?');}return s.trim();}
 
 /* start */
 $('nameForm').addEventListener('submit',e=>{e.preventDefault();
   const v=$('nameIn').value.trim().toUpperCase();
   if(!/^[A-Z]{3,8}$/.test(v)){$('err').textContent='Use 3 to 8 letters, A–Z only.';return;}
   NAME=v;try{ac=new (window.AudioContext||window.webkitAudioContext)();}catch(_){}
-  $('start').style.display='none';$('game').style.display='block';t0=last=Date.now();rhythm(NAME);render();setInterval(tick,100);});
+  $('start').style.display='none';$('game').style.display='block';t0=last=Date.now();
+  document.querySelectorAll('.mach').forEach(marks);rhythm(NAME);render();setInterval(tick,100);});
 $('nameIn').addEventListener('input',()=>{$('err').textContent='';});
 
-/* chop */
+/* woodpile, fire, saw */
 function chop(){ if(S.mass<CHOP)return; S.mass-=CHOP;S.wood+=CHOP;S.chops++; }
 $('chop').addEventListener('click',()=>{chop();render();});
-/* open fire: burns 1 g of wood at a fixed 10%; the rest stays in the fire as heat (chamber I's heat bucket, unseen until the furnace) */
+/* open fire: 10% of the wood's energy becomes Energy; the rest stays as heat (later the furnace's starting heat) */
 $('fire').addEventListener('click',()=>{ if(S.wood<CHOP-1e-9)return; const c=S.ch[0],E=CHOP*1e5; S.wood-=CHOP;S.kj+=E*0.1;c.heat+=E*0.9;S.fires++;render();});
 $('saw').addEventListener('click',()=>{S.saw=!S.saw;$('saw').textContent='saw: '+(S.saw?'on':'off');});
+[0,1].forEach(i=>$('auto'+i).addEventListener('click',()=>{S.auto[i]=!S.auto[i];$('auto'+i).textContent='feed arm: '+(S.auto[i]?'on':'off');}));
 
-/* chambers, added one at a time */
-function addChamber(i){ const d=document.createElement('div');d.className='new';d.innerHTML=`
-  <p style="margin:10px 0 0">${i?'II':'I'}</p>
-  <div class="row hid" id="tr${i}"><span>T</span><span id="t${i}">0 K</span></div>
-  <div class="row"><span>load</span><span id="m${i}">0.000 kg</span></div>
-  <div class="btns"><button data-a="feed" data-c="${i}">feed</button><button id="ig${i}" class="${i?'':'hid'}" data-a="ignite" data-c="${i}">ignite</button>
-  <button id="vt${i}" class="${i?'':'hid'}" data-a="vent" data-c="${i}">vent</button>
-  <button id="auto${i}" class="hid" data-a="auto" data-c="${i}">linkage: off</button></div>`;
-  $('chambers').appendChild(d); if(i)$('tr1').classList.remove('hid'); }
-$('chambers').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;act(b.dataset.a,+b.dataset.c);});
+/* furnaces, one box each */
+function addChamber(i){ const d=document.createElement('div');d.className='mach new';d.id='mCh'+i;d.dataset.word=i?'TWO':'ONE';d.dataset.side=i?'bottom':'right';
+  d.innerHTML=`<h4>FURNACE ${i?'II':'I'}</h4>
+  <div class="row"><span>Temperature</span><span id="t${i}">0°</span></div>
+  <div class="row"><span>Wood inside</span><span id="m${i}">0.000 kg</span></div>
+  <div class="btns"><button data-a="feed" data-c="${i}">add wood</button><button id="ig${i}" class="${i?'':'hid'}" data-a="ignite" data-c="${i}">burn</button>
+  <button id="vt${i}" class="${i?'':'hid'}" data-a="vent" data-c="${i}">vent</button></div>`;
+  d.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(b)act(b.dataset.a,i);});
+  $('chambers').appendChild(d);marks(d);}
 function act(a,i){ const c=S.ch[i];
   if(a==='feed'){ const cost=c.heat>0?Math.min(PREHEAT,S.kj):0; if(S.wood<FEED-1e-9)return; S.wood-=FEED;c.m+=FEED;S.kj-=cost;c.heat+=cost;S.feeds++; }
   if(a==='ignite'&&c.m>0){ const E=c.m*1e5,e=eff(T(c)); S.kj+=E*e;c.heat+=E*(1-e);c.m=0;S.ignites++; }
   if(a==='vent'){ S.mass+=c.heat/1e5;c.heat=0; }
-  if(a==='auto'){ S.auto[i]=!S.auto[i]; $('auto'+i).textContent='linkage: '+(S.auto[i]?'on':'off'); }
   render(); }
 
 /* projects: a chain, shown one at a time */
 const P=[
- {id:'furn',name:'Make furnace',kj:20,done:()=>{$('fire').classList.add('hid');show('combTitle');addChamber(0);show('tr0');}},
- {id:'ch2',name:'Second chamber',kj:300,done:()=>{S.ch.push({m:0,heat:0,burns:0});addChamber(1);}},
- {id:'saw',name:'Saw',kj:800,done:()=>show('saw')},
- {id:'af0',name:'Feed linkage I',kj:1500,done:()=>show('auto0')},
- {id:'af1',name:'Feed linkage II',kj:1500,done:()=>show('auto1')},
- {id:'rec',name:'Strip recorder',kj:3000,done:()=>{show('pRec');buildPens();}},
- {id:'rot',name:'Rotary assembly',kj:8000,done:()=>show('pRes')},
- {id:'ball',name:'Ball',kg:1,done:()=>{S.stock+=5;show('ballCtl');show('pBall');drawChute();}},
- {id:'core',name:'Conduit',kj:20000,done:()=>show('pCore')}];
+ {id:'furn',name:'Make furnace',kj:20,done:()=>{$('mFire').classList.add('hid');addChamber(0);}},
+ {id:'ch2',name:'Second furnace',kj:300,done:()=>{S.ch.push({m:0,heat:0});addChamber(1);}},
+ {id:'saw',name:'Saw',kj:800,done:()=>show('mSaw')},
+ {id:'af0',name:'Feed arm I',kj:1500,done:()=>show('mLink0')},
+ {id:'af1',name:'Feed arm II',kj:1500,done:()=>show('mLink1')},
+ {id:'rec',name:'Recorder',kj:3000,done:()=>{show('mRec');buildPens();}},
+ {id:'rot',name:'Flywheel',kj:8000,done:()=>show('mRot')},
+ {id:'ball',name:'Ball',kg:1,done:()=>{S.stock+=5;show('colBall');drawChute();}},
+ {id:'core',name:'Conduit',kj:20000,done:()=>show('mCore')}];
 const BUMP={id:'bmp',name:'Bumpers ×5',kj:1000};
 const nB={};const price=p=>Math.round((p.kj||0)*Math.pow(1.3,nB[p.id]||0));
 let lastProj='';
@@ -184,13 +206,14 @@ $('projects').addEventListener('click',e=>{const b=e.target.closest('button');if
   if(p.kg){if(S.mass<p.kg)return;S.mass-=p.kg;S.committed+=p.kg*1e5;}else{const c=price(p);if(S.kj<c)return;S.kj-=c;S.committed+=c;}
   nB[p.id]=(nB[p.id]||0)+1;S.bought.add(p.id); if(p===BUMP)S.stock+=5; else p.done(); render();});
 
-/* resonance */
+/* flywheel and ball */
 $('engage').addEventListener('click',()=>{S.kj+=S.fly;S.fly=0;render();});
-let ball={phase:'idle',x:20,y:Y1,v:0,next:0,res:false};
+let ball={phase:'idle',x:20,y:Y1,v:0,next:0,res:0};
+function resonance(s){ if(!s)return 0; if(s===NAME)return 1; const ws=s.split(/ +/); return ws.every(w=>WORDS.has(w))?ws.length:0; }
 $('lift').addEventListener('click',()=>{ if(ball.phase!=='idle'||S.fly<LIFT)return; S.fly-=LIFT;S.ballE=LIFT;
-  const s=readLayout(); ball.res=s.length>0&&(WORDS.has(s)||s===NAME);
+  const s=readLayout(); ball.res=resonance(s);
   if(s===NAME&&!S.transmitted){S.transmitted=true;setTimeout(firstContact,25000);}
-  $('rstate').textContent=ball.res?'resonant':'—'; ball={...ball,phase:'lift',x:20,y:Y1}; requestAnimationFrame(anim);});
+  $('rstate').textContent=ball.res?'resonant'+(ball.res>1?' ×'+ball.res:''):'—'; ball={...ball,phase:'lift',x:20,y:Y1}; requestAnimationFrame(anim);});
 $('clear').addEventListener('click',()=>{if(ball.phase!=='idle')return;S.stock+=S.bump.filter(Boolean).length;S.bump.fill(false);drawChute();render();});
 function hitBumper(){ const take=S.ballE*TAKE;S.ballE-=take; const c2=S.ch[1]||S.ch[0];
   if(ball.res)S.kj+=take;else{S.kj+=take*0.8;c2.heat+=take*0.2;} if(ac)click(ac.currentTime,S.ballE/LIFT+TAKE);}
@@ -215,7 +238,7 @@ $('chute').addEventListener('click',e=>{const r=e.target.closest('[data-s]');if(
   if(S.bump[i]){S.bump[i]=false;S.stock++;}else if(S.stock>0){S.bump[i]=true;S.stock--;} drawChute();render();});
 
 /* recorder */
-const CH=['E','I T','II T','ω','kg','·'];const BUF=280;const hist=CH.map(()=>[]);let pens=[0,1,2],sampleT=0;
+const CH=['Energy','Temperature I','Temperature II','Spin','Mass','·'];const BUF=280;const hist=CH.map(()=>[]);let pens=[0,1,2],sampleT=0;
 function buildPens(){ $('pens').innerHTML=pens.map((p,j)=>`<select data-j="${j}" aria-label="pen ${j+1}">${CH.map((c,k)=>`<option value="${k}" ${k===p?'selected':''}>${c}</option>`).join('')}</select>`).join('');}
 $('pens').addEventListener('change',e=>{pens[+e.target.dataset.j]=+e.target.value;});
 function sample(){ const v=[S.kj,T(S.ch[0]),S.ch[1]?T(S.ch[1]):0,Math.sqrt(S.fly/5),S.mass,S.receiver];S.receiver*=0.5;
@@ -246,16 +269,16 @@ function tick(){ const now=Date.now(),dt=(now-last)/1000;last=now;
 
 /* reveal one element at a time */
 function reveal(){
-  if(S.chops>0){show('woodRow'); if(!S.bought.has('furn'))show('fire');}
+  if(S.chops>0){show('woodRow'); if(!S.bought.has('furn'))show('mFire');}
   if(S.fires>0){show('eRow');show('upWrap');}
-  if(S.feeds>0)show('ig0');
+  if(S.feeds>0&&$('ig0'))show('ig0');
   if(S.bought.has('furn')){S.maxT=Math.max(S.maxT,...S.ch.map(T)); if(S.maxT>=9000)show('vt0');}
   if(S.maxKj>=10)show('pProj');
 }
 function render(){ S.maxKj=Math.max(S.maxKj,S.kj); reveal();
   $('mass').textContent=kg(S.mass); $('wood').textContent=kg(S.wood); $('kj').textContent=fmt(S.kj);
   const s=Math.floor((Date.now()-t0)/1000);$('up').textContent=[s/3600,s/60%60,s%60].map(x=>String(Math.floor(x)).padStart(2,'0')).join(':');
-  S.ch.forEach((c,i)=>{const t=$('t'+i);if(t){t.textContent=fmt(T(c))+' K';$('m'+i).textContent=kg(c.m);}});
+  S.ch.forEach((c,i)=>{const t=$('t'+i);if(t){t.textContent=deg(T(c));$('m'+i).textContent=kg(c.m);}});
   $('omega').textContent=Math.sqrt(S.fly/5).toFixed(2);$('stock').textContent=S.stock;
   $('lift').disabled=ball.phase!=='idle'||S.fly<LIFT;
   renderProjects();}
