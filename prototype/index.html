@@ -125,14 +125,14 @@ function marks(el){ const w=el.dataset.word,side=el.dataset.side;if(!w||el.query
   el.appendChild(s);}
 
 /* tuning: 1 kg = 100,000 Energy. One chop = 1 g of wood. */
-const CHOP=0.001,FEED=0.001,HEATCAP=0.05,PREHEAT=0.5,LIFT=200;
+const CHOP=0.001,FEED=0.001,HEATCAP=5,COOL=0.03,PREHEAT=0.5,LIFT=200;
 let NAME='',t0=0,last=0;
 const S={mass:10000,wood:0,kj:0,core:0,fly:0,ballE:0,committed:0,stock:0,bought:new Set(),
   auto:[false,false],saw:false,ch:[{m:0,heat:0}],bump:Array(40).fill(false),transmitted:false,receiver:0,
   chops:0,fires:0,feeds:0,ignites:0,maxT:0,maxKj:0};
 let C0=S.mass*1e5;
 const T=c=>c.heat/HEATCAP;
-const eff=t=>0.1+0.8*Math.exp(-(((t-10000)/5000)**2));
+const eff=t=>0.1+0.8*Math.exp(-(((t-100)/50)**2)); /* best at 100° */
 
 /* audio */
 let ac=null;
@@ -186,7 +186,7 @@ function act(a,i){ const c=S.ch[i];
 /* every machine costs Energy and kg: the kg is matter built into the machine (committed on the ledger) */
 const P=[
  {id:'furn',name:'Make furnace',kj:20,kg:0.5,done:()=>{$('mFire').classList.add('hid');addChamber(0);}},
- {id:'ch2',name:'Second furnace',kj:300,kg:1,done:()=>{S.ch.push({m:0,heat:0});addChamber(1);}},
+ {id:'ch2',name:'Second furnace',kj:300,kg:0.5,done:()=>{S.ch.push({m:0,heat:0});addChamber(1);}},
  {id:'saw',name:'Saw',kj:800,kg:0.2,done:()=>show('saw')},
  {id:'af0',name:'Feed arm I',kj:1500,kg:0.5,done:()=>show('mLink0')},
  {id:'af1',name:'Feed arm II',kj:1500,kg:0.5,done:()=>show('mLink1')},
@@ -196,7 +196,7 @@ const P=[
  {id:'core',name:'Conduit',kj:20000,kg:10,done:()=>show('mCore')}];
 const BUMP={id:'bmp',name:'Bumpers ×5',kj:1000,kg:0.1};
 const nB={};const grow=p=>Math.pow(1.3,nB[p.id]||0);
-const price=p=>Math.round(p.kj*grow(p)),mprice=p=>Math.round(p.kg*grow(p)*1000)/1000;
+const price=p=>Math.round(p.kj*grow(p)),mprice=p=>p.kg; /* similar machines always cost the same mass */
 let lastProj='';
 function renderProjects(){ const next=P.find(p=>!S.bought.has(p.id)); const list=[]; if(next)list.push(next); if(S.bought.has('ball'))list.push(BUMP);
   const html=list.map(p=>{const ok=S.kj>=price(p)&&S.mass>=mprice(p);
@@ -258,6 +258,8 @@ let sawT=0;
 function tick(){ const now=Date.now(),dt=(now-last)/1000;last=now;
   const draw=(S.saw?0.1:0)+(S.bought.has('rec')?0.2:0)+(S.bought.has('rot')?0.3:0)+(S.auto[0]?0.1:0)+(S.auto[1]?0.1:0);
   const d=Math.min(S.kj,draw*dt);S.kj-=d;S.core+=d;
+  /* furnaces always cool toward 0°; the heat they lose flows into the broken CORE */
+  S.ch.forEach(c=>{const loss=c.heat*(1-Math.exp(-COOL*dt));c.heat-=loss;S.core+=loss;});
   if(S.saw){sawT+=dt;if(sawT>=2){sawT=0;chop();}}
   S.auto.forEach((on,i)=>{if(on&&S.ch[i]&&Math.random()<dt/3){act('feed',i);act('ignite',i);}});
   if(S.bought.has('rot')&&S.ch[1]){ const r=+$('rate').value/100,[a,b]=S.ch,hot=a.heat>=b.heat?a:b,cold=hot===a?b:a;
@@ -272,7 +274,7 @@ function reveal(){
   if(S.chops>0){show('woodRow'); if(!S.bought.has('furn'))show('mFire');}
   if(S.fires>0){show('eRow');show('upWrap');}
   if(S.feeds>0&&$('ig0'))show('ig0');
-  if(S.bought.has('furn')){S.maxT=Math.max(S.maxT,...S.ch.map(T)); if(S.maxT>=9000)show('vt0');}
+  if(S.bought.has('furn')){S.maxT=Math.max(S.maxT,...S.ch.map(T)); if(S.maxT>=90)show('vt0');}
   if(S.maxKj>=10)show('pProj');
 }
 function render(){ S.maxKj=Math.max(S.maxKj,S.kj); reveal();

@@ -15,6 +15,11 @@ Rules for anyone (human or Claude) changing this repo. The full design lives in 
 
 ## Costs
 - **Every machine costs both Energy and kg.** The kg is matter built into the machine; both move into committed infrastructure on the ledger. Show both: "800 Energy · 0.2 kg".
+- **Similar machines cost the same kg** (both furnaces, both feed arms, every set of bumpers).
+
+## Temperature
+- Starts at 0°. Burning is most efficient at **100°**.
+- Furnaces always cool toward 0°. The heat they lose flows into the broken CORE (never just disappears).
 
 ## Pacing
 - The game starts with one button (chop wood). Introduce one element at a time; each appears only after the previous one is used.
