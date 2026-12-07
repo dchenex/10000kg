@@ -101,7 +101,7 @@ canvas{width:100%;height:110px;border:1px solid var(--line);display:block}
         <div class="row"><span>Bumpers</span><span id="stock">0</span></div>
         <div class="row"><span>State</span><span id="rstate">—</span></div>
         <div class="btns"><button id="clear">clear <span class="gain" id="gClear"></span></button><button id="lift" class="hid">lift</button></div>
-        <svg id="chute" viewBox="0 0 190 660" width="190" height="660" aria-label="Ball and chute: drag the ball to lift it, let go to drop it" style="display:block;margin-top:8px;touch-action:none"></svg></div>
+        <svg id="chute" viewBox="0 0 150 660" width="150" height="660" aria-label="Chute with bumper slots" style="display:block;margin-top:8px;touch-action:none"></svg></div>
     </div>
   </div>
 </section>
@@ -218,19 +218,21 @@ const P=[
  {id:'ch2',name:'Second furnace',kj:600,kg:0.5,done:()=>{S.ch.push({m:0,heat:0});addChamber(1);}},
  {id:'fd1',name:'Wood feeder II',kj:1000,kg:0.5,done:()=>{show('fd1');show('fu1');}},
  {id:'ab1',name:'Auto burn II',kj:1200,kg:0.3,done:()=>{show('ab1');show('setRow1');}},
- {id:'ball',name:'Ball',kj:500,kg:1,done:()=>{S.stock+=5;show('colBall');drawChute();}},
- {id:'rot',name:'Flywheel',kj:8000,kg:5,done:()=>{show('mRot');show('lift');drawChute();}},];
+ {id:'rot',name:'Flywheel',kj:8000,kg:5,done:()=>{show('mRot');show('lift');}},];
 const BUMP={id:'bmp',name:'Bumpers ×5',kj:1000,kg:0.1};
+/* the ball is its own project, available from the start beside the main chain; it costs only 1 kg */
+const BALLP={id:'ball',name:'Ball',kj:0,kg:1,done:()=>{S.stock+=5;show('colBall');drawChute();requestAnimationFrame(spawnBall);}};
 const nB={};const grow=p=>Math.pow(1.3,nB[p.id]||0);
 const price=p=>Math.round(p.kj*grow(p)),mprice=p=>p.kg; /* similar machines always cost the same mass */
 let lastProj='';
 function renderProjects(){ const next=P.find(p=>!S.bought.has(p.id));
   const btn=p=>{const ok=S.kj>=price(p)&&S.mass>=mprice(p);
-    return `<button data-p="${p.id}" ${ok?'':'disabled'}>${p.name}<br><span class="note">${fmt(price(p))} Energy · ${mprice(p)} kg</span></button>`;};
-  /* fixed slots: the next project always sits in slot 1 (an empty placeholder once all are bought), bumpers always in slot 2 */
-  const html=(next?btn(next):'<button class="ghost" disabled>—<br><span class="note">—</span></button>')+(S.bought.has('ball')?btn(BUMP):'');
+    const cost=(p.kj?fmt(price(p))+' Energy · ':'')+mprice(p)+' kg';
+    return `<button data-p="${p.id}" ${ok?'':'disabled'}>${p.name}<br><span class="note">${cost}</span></button>`;};
+  /* fixed slots: the next project always sits in slot 1 (an empty placeholder once all are bought), slot 2 holds the ball until it is bought, then bumpers */
+  const html=(next?btn(next):'<button class="ghost" disabled>—<br><span class="note">—</span></button>')+(S.bought.has('ball')?btn(BUMP):btn(BALLP));
   if(html!==lastProj){lastProj=html;$('projects').innerHTML=html;}}
-$('projects').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;buy(b.dataset.p==='bmp'?BUMP:P.find(x=>x.id===b.dataset.p));});
+$('projects').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;buy(b.dataset.p==='bmp'?BUMP:b.dataset.p==='ball'?BALLP:P.find(x=>x.id===b.dataset.p));});
 function buy(p){
   const c=price(p),m=mprice(p); if(S.kj<c||S.mass<m)return; S.kj-=c;S.mass-=m;S.committed+=c+m*1e5; prevE-=c; /* purchases don't count toward the per-second rate */
   nB[p.id]=(nB[p.id]||0)+1;S.bought.add(p.id); if(p===BUMP)S.stock+=5; else p.done(); addKg(BOX[p.id],m); render();}
@@ -241,57 +243,112 @@ function addKg(id,m){ const box=$(id);if(!box)return; MKG[id]=Math.round(((MKG[i
 
 /* flywheel and ball */
 $('engage').addEventListener('click',()=>{S.kj+=S.fly;S.fly=0;render();});
-/* BALL: a physical object. Drag it to lift it (costs Energy, stored as height energy); let go and it falls.
-   Its energy (height + motion) is always on the ledger as S.ballE. Bumpers in the chute turn part of it back into Energy;
-   the converter at the chute's bottom catches the rest; a bounce on the bare floor loses half. All losses go to the CORE. */
-const K=0.35,R=6,FLOOR=Y1-R,CH_L=70,CH_R=100;   /* K = Energy per pixel of height for the 1 kg ball */
-let ball={x:35,y:FLOOR,vy:0,held:false,moving:false,res:0,next:0};
-const busy=()=>ball.held||ball.moving;
-const inChute=x=>x>CH_L+R/2&&x<CH_R-R/2;
+/* BALL: a physical object that lives on the whole page. The floor is the bottom of the screen.
+   Its energy (height above the floor + motion) is always on the ledger as S.ballE; its speed is always derived from that energy,
+   so physics can never create Energy. Lifting or throwing it costs Energy; bounces and friction lose energy to the CORE;
+   bumpers in the chute and the converter at the chute's bottom turn energy back into Energy. */
+const K=0.35,R=11,GRAV=1500,BOUNCE=0.75,FRICTION=0.985,MAXV=2500;  /* K = Energy per pixel of height for the 1 kg ball */
+const bEl=document.createElement('div');bEl.id='ballEl';bEl.className='hid';bEl.setAttribute('aria-label','Ball: drag to lift or throw');
+Object.assign(bEl.style,{position:'absolute',width:2*R+'px',height:2*R+'px',borderRadius:'50%',border:'1px solid #000',zIndex:20,touchAction:'none',cursor:'grab',
+  background:'radial-gradient(circle at 35% 30%, #fff 0, #ccc 30%, #666 75%, #333 100%)'});
+document.body.appendChild(bEl);
+let ball={x:0,y:0,vx:0,vy:0,held:false,res:0,inChute:false,next:0,trail:[],floor:0};
+const busy=()=>ball.held;
+/* the ball's world is the whole page: the floor is the bottom of the page */
+const pageH=()=>document.documentElement.scrollHeight, pageW=()=>document.documentElement.clientWidth;
+const floorY=()=>ball.floor, PE=y=>K*(ball.floor-y);
+const keOf=()=>K*(ball.vx*ball.vx+ball.vy*ball.vy)/(2*GRAV);
 function resonance(s){ if(!s)return 0; if(s===NAME)return 1; const ws=s.split(/ +/); return ws.every(w=>WORDS.has(w))?ws.length:0; }
-function svgPt(e){const sv=$('chute'),pt=sv.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;return pt.matrixTransform(sv.getScreenCTM().inverse());}
-function moveHeld(nx,ny){ ny=Math.max(10,Math.min(FLOOR,ny)); nx=Math.max(R+2,Math.min(188-R,nx));
-  let dPE=K*(ball.y-ny); if(dPE>S.kj){dPE=S.kj;ny=ball.y-dPE/K;}   /* can't lift higher than your Energy allows */
-  S.kj-=dPE;S.ballE+=dPE;ball.x=nx;ball.y=ny;}
-function release(){ ball.held=false;ball.moving=true;ball.vy=0;ball.next=0;while(ball.next<40&&slotY(ball.next)<ball.y)ball.next++;
-  ball.res=0; if(inChute(ball.x)&&ball.y<Y0){const s=readLayout();ball.res=resonance(s);
-    if(s===NAME&&!S.transmitted){S.transmitted=true;setTimeout(firstContact,25000);}}
-  $('rstate').textContent=ball.res?'resonant'+(ball.res>1?' ×'+ball.res:''):'—'; prev=0;requestAnimationFrame(step);}
-let prev=0;
-function step(ts){ if(!ball.moving)return; const dt=prev?Math.min(0.03,(ts-prev)/1000):0.016;prev=ts;
-  ball.vy+=G*dt; let ny=ball.y+ball.vy*dt; if(ny<10)ny=10;
-  if(ball.vy>0&&inChute(ball.x)){ while(ball.next<40&&slotY(ball.next)<=ny){ const i=ball.next++; if(!S.bump[i])continue;
-      ny=slotY(i); const ke=Math.max(0,S.ballE-K*(FLOOR-ny)),take=ke*TAKE; S.ballE-=take;
-      if(ball.res)S.kj+=take;else{S.kj+=take*0.8;S.core+=take*0.2;} if(ac)click(ac.currentTime,Math.min(1,take/60)); break; } }
-  ball.y=Math.min(ny,FLOOR);
-  let ke=S.ballE-K*(FLOOR-ball.y); if(ke<0){ke=0;}           /* speed always follows from the energy, so nothing is created */
-  ball.vy=Math.sign(ball.vy||1)*Math.sqrt(2*G*ke/K);
-  if(ball.y>=FLOOR&&ball.vy>=0){ ke=S.ballE;
-    if(inChute(ball.x)){ S.kj+=ke*0.9;S.core+=ke*0.1;S.ballE=0;ball.moving=false; }       /* converter at the chute's bottom */
-    else{ const lost=ke*0.5;S.core+=lost;S.ballE-=lost; if(ac&&lost>1)click(ac.currentTime,Math.min(0.6,lost/80));
-      if(S.ballE<0.5){S.core+=S.ballE;S.ballE=0;ball.moving=false;} else ball.vy=-Math.sqrt(2*G*S.ballE/K); } }
-  drawChute(); render(); if(ball.moving)requestAnimationFrame(step); }
-$('chute').addEventListener('pointerdown',e=>{ if(busy())return; const p=svgPt(e); if(Math.hypot(p.x-ball.x,p.y-ball.y)>16)return;
-  ball.held=true;$('chute').setPointerCapture(e.pointerId);e.preventDefault();drawChute();});
-$('chute').addEventListener('pointermove',e=>{ if(!ball.held)return; const p=svgPt(e); moveHeld(p.x,p.y); drawChute(); render(); });
-$('chute').addEventListener('pointerup',()=>{ if(ball.held)release(); });
-$('chute').addEventListener('pointercancel',()=>{ if(ball.held)release(); });
+/* chute geometry in screen pixels */
+function chuteBox(){ const sv=$('chute'),m=sv.getScreenCTM(); if(!m||!sv.getClientRects().length)return null;
+  const P=(x,y)=>{const p=sv.createSVGPoint();p.x=x;p.y=y;return p.matrixTransform(m);};
+  const a=P(CH_L,Y0),b=P(CH_R,Y1),X=scrollX,Yo=scrollY; return {l:a.x+X,r:b.x+X,t:a.y+Yo,b:b.y+Yo,sy:i=>P(0,slotY(i)).y+Yo}; }
+const CH_L=70,CH_R=100;
+/* lose energy in a collision: d = how much kinetic energy disappears into the CORE */
+function loseKE(d){ d=Math.max(0,Math.min(d,S.ballE)); S.ballE-=d; S.core+=d; }
+function bounceOff(nx,ny){ if(ny<-0.5)ball.support=true; const vn=ball.vx*nx+ball.vy*ny; if(vn>=0)return; const before=keOf();
+  ball.vx-=(1+BOUNCE)*vn*nx; ball.vy-=(1+BOUNCE)*vn*ny;               /* reflect, keeping BOUNCE of the speed into the surface */
+  const tx=-ny,ty=nx,vt=ball.vx*tx+ball.vy*ty; ball.vx-=vt*(1-FRICTION)*tx; ball.vy-=vt*(1-FRICTION)*ty;   /* friction along the surface */
+  loseKE(before-keOf()); if(ac&&-vn>250)click(ac.currentTime,Math.min(0.5,-vn/3000)); }
+function hitRect(rc){ const cx=Math.max(rc.left,Math.min(ball.x,rc.right)),cy=Math.max(rc.top,Math.min(ball.y,rc.bottom));
+  let dx=ball.x-cx,dy=ball.y-cy,d=Math.hypot(dx,dy); if(d>=R)return;
+  if(d===0){ /* centre inside: push out the shortest way */ const o=[[ball.x-rc.left,-1,0],[rc.right-ball.x,1,0],[ball.y-rc.top,0,-1],[rc.bottom-ball.y,0,1]].sort((p,q)=>p[0]-q[0])[0];
+    dx=o[1];dy=o[2];d=1; ball.x=o[1]?(o[1]<0?rc.left-R:rc.right+R):ball.x; ball.y=o[2]?(o[2]<0?rc.top-R:rc.bottom+R):ball.y; bounceOff(dx,dy); return; }
+  const nx=dx/d,ny=dy/d; ball.x=cx+nx*R; ball.y=cy+ny*R; bounceOff(nx,ny); }
+function colliders(){ const out=[]; document.querySelectorAll('.mach').forEach(m=>{ if(m.id==='mBall'||!m.offsetParent)return; const r=m.getBoundingClientRect();
+    out.push({left:r.left+scrollX,right:r.right+scrollX,top:r.top+scrollY,bottom:r.bottom+scrollY}); });
+  const c=chuteBox(); if(c&&!ball.inChute){ out.push({left:c.l-1,right:c.l+1,top:c.t,bottom:c.b},{left:c.r-1,right:c.r+1,top:c.t,bottom:c.b},{left:c.l,right:c.r,top:c.b-2,bottom:c.b+3}); }
+  return out; }
+function physics(dt){
+  if(bEl.classList.contains('hid'))return;
+  /* the page can grow; a ball lying on the floor moves down with it */
+  {const nf=pageH()-R; if(nf!==ball.floor){ if(!ball.held&&Math.abs(ball.y-ball.floor)<1)ball.y=nf; ball.floor=nf; }}
+  if(ball.held){payDeficit();return;}
+  ball.support=false; const py=ball.y; ball.vy+=GRAV*dt; ball.x+=ball.vx*dt; ball.y+=ball.vy*dt;
+  /* speed always follows from the stored energy: nothing is created */
+  let ke=S.ballE-PE(ball.y); if(ke<0){ke=0;} const sp=Math.hypot(ball.vx,ball.vy),want=Math.sqrt(2*GRAV*ke/K);
+  if(sp>0){ball.vx*=want/sp;ball.vy*=want/sp;}
+  const c=chuteBox();
+  if(c){ /* entering the chute from the top */
+    if(!ball.inChute&&ball.vy>0&&py<=c.t&&ball.y>c.t&&ball.x>c.l+2&&ball.x<c.r-2){ ball.inChute=true;ball.next=0;
+      const s=readLayout();ball.res=resonance(s); if(s===NAME&&!S.transmitted){S.transmitted=true;setTimeout(firstContact,25000);}
+      $('rstate').textContent=ball.res?'resonant'+(ball.res>1?' ×'+ball.res:''):'—'; }
+    if(ball.inChute){ const lo=c.l+R,hi=c.r-R; if(ball.x<lo){ball.x=lo;bounceOff(1,0);} if(ball.x>hi){ball.x=hi;bounceOff(-1,0);}
+      if(ball.vy>0) while(ball.next<40&&c.sy(ball.next)<=ball.y){ const i=ball.next++; if(!S.bump[i])continue;
+        const k=Math.max(0,S.ballE-PE(ball.y)),take=k*TAKE; S.ballE-=take; if(ball.res)S.kj+=take;else{S.kj+=take*0.8;S.core+=take*0.2;}
+        const f=Math.sqrt(1-TAKE);ball.vx*=f;ball.vy*=f; if(ac)click(ac.currentTime,Math.min(1,take/60)); }
+      if(ball.y>=c.b-R){ ball.y=c.b-R;ball.support=true; const k=Math.max(0,S.ballE-PE(ball.y)); S.kj+=k*0.9;S.core+=k*0.1;S.ballE-=k; ball.vx=ball.vy=0; } /* converter */
+      if(ball.y<c.t-R)ball.inChute=false; } }
+  /* screen edges */
+  const W=pageW();
+  if(ball.x<R){ball.x=R;bounceOff(1,0);} if(ball.x>W-R){ball.x=W-R;bounceOff(-1,0);}
+  if(ball.y<R){ball.y=R;bounceOff(0,1);} if(ball.y>floorY()){ball.y=floorY();bounceOff(0,-1);}
+  /* machines */
+  if(!ball.inChute) colliders().forEach(hitRect);
+  payDeficit();
+  /* settle: a slow ball resting on something stops, its last motion lost to the CORE */
+  if(ball.support&&keOf()<0.05&&Math.abs(ball.vy)<20){ loseKE(Math.max(0,S.ballE-PE(ball.y))); ball.vx=ball.vy=0; }
+}
+/* if the layout ever lifts the ball (a box growing under it), its new height energy is paid for: Energy first, then the CORE */
+function payDeficit(){ const d=PE(ball.y)-S.ballE; if(d<=0)return; const a=Math.min(d,S.kj); S.kj-=a; S.core-=d-a; S.ballE+=d; }
+function placeBall(){ bEl.style.left=(ball.x-R)+'px'; bEl.style.top=(ball.y-R)+'px'; }
+let prevT=0;
+function frame(ts){ const dt=prevT?Math.min(0.03,(ts-prevT)/1000):0.016; prevT=ts;
+  const n=Math.ceil(dt/0.008); for(let i=0;i<n;i++)physics(dt/n); placeBall(); requestAnimationFrame(frame); }
+requestAnimationFrame(frame);
+window.__ball=()=>({...ball,E:S.ballE,c:chuteBox()});   /* debug hook for testing */
+/* drag to lift (pays Energy for height), let go to drop or throw (pays Energy for speed) */
+bEl.addEventListener('pointerdown',e=>{ ball.held=true;ball.inChute=false;ball.vx=ball.vy=0;loseKE(Math.max(0,S.ballE-PE(ball.y)));
+  ball.trail=[[e.clientX,e.clientY,performance.now()]]; bEl.setPointerCapture(e.pointerId); bEl.style.cursor='grabbing'; e.preventDefault(); });
+bEl.addEventListener('pointermove',e=>{ if(!ball.held)return;
+  let nx=Math.max(R,Math.min(pageW()-R,e.clientX+scrollX)), ny=Math.max(R,Math.min(floorY(),e.clientY+scrollY));
+  let d=K*(ball.y-ny); if(d>S.kj){d=S.kj;ny=ball.y-d/K;}   /* can't lift higher than your Energy allows */
+  S.kj-=d;S.ballE+=d;ball.x=nx;ball.y=ny; placeBall();
+  ball.trail.push([e.clientX,e.clientY,performance.now()]); if(ball.trail.length>6)ball.trail.shift(); });
+function letGo(){ if(!ball.held)return; ball.held=false; bEl.style.cursor='grab';
+  const now=performance.now(),t=ball.trail.filter(p=>now-p[2]<100); if(t.length>1){   /* only recent hand motion counts as a throw */ const a=t[0],b=t[t.length-1],s=Math.max(0.016,(b[2]-a[2])/1000);
+    let vx=(b[0]-a[0])/s,vy=(b[1]-a[1])/s; const sp=Math.hypot(vx,vy); if(sp>MAXV){vx*=MAXV/sp;vy*=MAXV/sp;}
+    let ke=K*(vx*vx+vy*vy)/(2*GRAV); if(ke>S.kj){const f=Math.sqrt(S.kj/ke);vx*=f;vy*=f;ke=S.kj;}   /* a throw costs Energy */
+    S.kj-=ke;S.ballE+=ke;ball.vx=vx;ball.vy=vy; }
+  const c=chuteBox(); if(c&&ball.x>c.l&&ball.x<c.r&&ball.y>c.t&&ball.y<c.b){ball.inChute=true;ball.res=0;ball.next=0;while(ball.next<40&&c.sy(ball.next)<ball.y)ball.next++;}
+  render(); }
+bEl.addEventListener('pointerup',letGo); bEl.addEventListener('pointercancel',letGo);
+function spawnBall(){ const r=$('mBall').getBoundingClientRect(); ball.floor=pageH()-R; ball.x=Math.min(pageW()-R,r.left+scrollX+r.width/2); ball.y=ball.floor; ball.vx=ball.vy=0; S.ballE=0; show('ballEl'); bEl.style.display=''; placeBall(); }
 /* later, the flywheel can lift the ball to the top of the chute */
-const liftCost=()=>K*(FLOOR-(Y0-12))-S.ballE;
-$('lift').addEventListener('click',()=>{ if(busy())return; const c=liftCost(); if(S.fly<c)return; S.fly-=c;S.ballE+=c; ball.x=(CH_L+CH_R)/2;ball.y=Y0-12; release(); });
-$('clear').addEventListener('click',()=>{if(busy())return;S.stock+=S.bump.filter(Boolean).length;S.bump.fill(false);drawChute();render();});
+function liftCost(){ const c=chuteBox(); return c?PE(c.t-R-4)-S.ballE:Infinity; }
+$('lift').addEventListener('click',()=>{ if(busy())return; const c=chuteBox(),cost=liftCost(); if(!c||S.fly<cost)return;
+  S.fly-=cost;S.ballE+=cost; ball.x=(c.l+c.r)/2;ball.y=c.t-R-4;ball.vx=ball.vy=0;ball.inChute=false; });
+$('clear').addEventListener('click',()=>{S.stock+=S.bump.filter(Boolean).length;S.bump.fill(false);drawChute();render();});
 function drawChute(){ let h='';
-  if(S.bought.has('rot'))h+=`<line x1="20" y1="${Y1}" x2="20" y2="${Y0-25}" stroke="#bbb"/>`;
   h+=`<line x1="${CH_L}" y1="${Y0}" x2="${CH_L}" y2="${Y1}" stroke="#000"/><line x1="${CH_R}" y1="${Y0}" x2="${CH_R}" y2="${Y1}" stroke="#000"/>`;
   for(let d=0;d<=8;d++){const y=Y0+d*SL*5;h+=`<line x1="64" y1="${y}" x2="106" y2="${y}" stroke="#000"/>`;
     if(d<8)h+=`<text x="112" y="${y+SL*2.5+5}" font-size="13" font-family="Times New Roman">${ROMAN[d]}</text>`;}
   for(let i=0;i<40;i++){const y=slotY(i);h+=`<line x1="66" y1="${y}" x2="70" y2="${y}" stroke="#bbb"/>`;
     if(S.bump[i])h+=`<line x1="72" y1="${y}" x2="98" y2="${y}" stroke="#000" stroke-width="3"/>`;
     h+=`<rect data-s="${i}" x="64" y="${y-SL/2}" width="42" height="${SL}" fill="transparent" style="cursor:pointer"><title>slot</title></rect>`;}
-  h+=`<rect x="0" y="${Y1}" width="190" height="3" fill="#000"/><rect x="${CH_L}" y="${Y1-2}" width="${CH_R-CH_L}" height="5" fill="#000"/>`;
-  h+=`<circle cx="${ball.x}" cy="${ball.y}" r="${R}" fill="#000" style="cursor:${ball.held?'grabbing':'grab'}"/>`;
+  h+=`<rect x="${CH_L}" y="${Y1-2}" width="${CH_R-CH_L}" height="5" fill="#000"/>`;
   $('chute').innerHTML=h;}
-$('chute').addEventListener('click',e=>{const r=e.target.closest('[data-s]');if(!r||busy())return;const i=+r.dataset.s;
+$('chute').addEventListener('click',e=>{const r=e.target.closest('[data-s]');if(!r)return;const i=+r.dataset.s;
   if(S.bump[i]){S.bump[i]=false;S.stock++;}else if(S.stock>0){S.bump[i]=true;S.stock--;} drawChute();render();});
 
 /* first contact (mockup of the multiplayer reveal) */
