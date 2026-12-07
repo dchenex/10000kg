@@ -67,12 +67,10 @@ canvas{width:100%;height:110px;border:1px solid var(--line);display:block}
         <div class="row hid" id="eRow"><span>Energy</span><span id="kj">0</span></div>
       </div>
       <div class="mach" id="mWood" data-word="OAK" data-side="bottom"><h4>WOODPILE</h4>
-        <div class="btns"><button id="chop">chop wood</button></div></div>
+        <div class="btns"><button id="chop">chop wood</button><button id="saw" class="hid">saw: off</button></div></div>
       <div class="mach hid" id="mFire" data-word="ASH" data-side="top"><h4>FIRE</h4>
         <div class="btns"><button id="fire">set fire</button></div></div>
       <div id="chambers" style="display:contents"></div>
-      <div class="mach hid" id="mSaw" data-word="TEN" data-side="right"><h4>SAW</h4>
-        <div class="btns"><button id="saw">saw: off</button></div></div>
       <div class="mach hid" id="mLink0" data-word="NOTE" data-side="left"><h4>FEED ARM I</h4>
         <div class="btns"><button id="auto0" data-c="0">feed arm: off</button></div></div>
       <div class="mach hid" id="mLink1" data-word="TIDE" data-side="left"><h4>FEED ARM II</h4>
@@ -106,7 +104,7 @@ canvas{width:100%;height:110px;border:1px solid var(--line);display:block}
 const AL={A:'00100',B:'10101',C:'01001',D:'01100',E:'10000',F:'11100',G:'11010',H:'10010',I:'00001',J:'01101',K:'01110',L:'01010',M:'00101',N:'11000',O:'00010',P:'10110',Q:'00111',R:'10001',S:'10100',T:'01000',U:'00110',V:'10011',W:'00011',X:'01011',Y:'11001',Z:'11110'};
 const REV={};for(const k in AL)REV[AL[k]]=k;
 /* resonance words: each one is hidden on a machine's border */
-const WORDS=new Set(['OAK','ASH','ONE','TWO','TEN','NOTE','TIDE','ECHO','TURN','STONE','HEART']);
+const WORDS=new Set(['OAK','ASH','ONE','TWO','NOTE','TIDE','ECHO','TURN','STONE','HEART']);
 const $=id=>document.getElementById(id);
 const fmt=n=>Math.floor(n).toLocaleString();
 const kg=n=>n.toLocaleString(undefined,{minimumFractionDigits:3,maximumFractionDigits:3})+' kg';
@@ -185,25 +183,27 @@ function act(a,i){ const c=S.ch[i];
   render(); }
 
 /* projects: a chain, shown one at a time */
+/* every machine costs Energy and kg: the kg is matter built into the machine (committed on the ledger) */
 const P=[
- {id:'furn',name:'Make furnace',kj:20,done:()=>{$('mFire').classList.add('hid');addChamber(0);}},
- {id:'ch2',name:'Second furnace',kj:300,done:()=>{S.ch.push({m:0,heat:0});addChamber(1);}},
- {id:'saw',name:'Saw',kj:800,done:()=>show('mSaw')},
- {id:'af0',name:'Feed arm I',kj:1500,done:()=>show('mLink0')},
- {id:'af1',name:'Feed arm II',kj:1500,done:()=>show('mLink1')},
- {id:'rec',name:'Recorder',kj:3000,done:()=>{show('mRec');buildPens();}},
- {id:'rot',name:'Flywheel',kj:8000,done:()=>show('mRot')},
- {id:'ball',name:'Ball',kg:1,done:()=>{S.stock+=5;show('colBall');drawChute();}},
- {id:'core',name:'Conduit',kj:20000,done:()=>show('mCore')}];
-const BUMP={id:'bmp',name:'Bumpers ×5',kj:1000};
-const nB={};const price=p=>Math.round((p.kj||0)*Math.pow(1.3,nB[p.id]||0));
+ {id:'furn',name:'Make furnace',kj:20,kg:0.5,done:()=>{$('mFire').classList.add('hid');addChamber(0);}},
+ {id:'ch2',name:'Second furnace',kj:300,kg:1,done:()=>{S.ch.push({m:0,heat:0});addChamber(1);}},
+ {id:'saw',name:'Saw',kj:800,kg:0.2,done:()=>show('saw')},
+ {id:'af0',name:'Feed arm I',kj:1500,kg:0.5,done:()=>show('mLink0')},
+ {id:'af1',name:'Feed arm II',kj:1500,kg:0.5,done:()=>show('mLink1')},
+ {id:'rec',name:'Recorder',kj:3000,kg:0.3,done:()=>{show('mRec');buildPens();}},
+ {id:'rot',name:'Flywheel',kj:8000,kg:5,done:()=>show('mRot')},
+ {id:'ball',name:'Ball',kj:500,kg:1,done:()=>{S.stock+=5;show('colBall');drawChute();}},
+ {id:'core',name:'Conduit',kj:20000,kg:10,done:()=>show('mCore')}];
+const BUMP={id:'bmp',name:'Bumpers ×5',kj:1000,kg:0.1};
+const nB={};const grow=p=>Math.pow(1.3,nB[p.id]||0);
+const price=p=>Math.round(p.kj*grow(p)),mprice=p=>Math.round(p.kg*grow(p)*1000)/1000;
 let lastProj='';
 function renderProjects(){ const next=P.find(p=>!S.bought.has(p.id)); const list=[]; if(next)list.push(next); if(S.bought.has('ball'))list.push(BUMP);
-  const html=list.map(p=>{const cost=p.kg?`${p.kg} kg`:`${fmt(price(p))} Energy`;const ok=p.kg?S.mass>=p.kg:S.kj>=price(p);
-    return `<button data-p="${p.id}" ${ok?'':'disabled'}>${p.name}<br><span class="note">${cost}</span></button>`;}).join('')||'<span class="note">—</span>';
+  const html=list.map(p=>{const ok=S.kj>=price(p)&&S.mass>=mprice(p);
+    return `<button data-p="${p.id}" ${ok?'':'disabled'}>${p.name}<br><span class="note">${fmt(price(p))} Energy · ${mprice(p)} kg</span></button>`;}).join('')||'<span class="note">—</span>';
   if(html!==lastProj){lastProj=html;$('projects').innerHTML=html;}}
 $('projects').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const p=b.dataset.p==='bmp'?BUMP:P.find(x=>x.id===b.dataset.p);
-  if(p.kg){if(S.mass<p.kg)return;S.mass-=p.kg;S.committed+=p.kg*1e5;}else{const c=price(p);if(S.kj<c)return;S.kj-=c;S.committed+=c;}
+  const c=price(p),m=mprice(p); if(S.kj<c||S.mass<m)return; S.kj-=c;S.mass-=m;S.committed+=c+m*1e5;
   nB[p.id]=(nB[p.id]||0)+1;S.bought.add(p.id); if(p===BUMP)S.stock+=5; else p.done(); render();});
 
 /* flywheel and ball */

@@ -4,13 +4,17 @@ Rules for anyone (human or Claude) changing this repo. The full design lives in 
 
 ## Words on screen
 - **Use simple terms.** Plain words, never symbols or jargon. "Temperature", not "T". Degrees (°), not "K". "Spin", not "ω". "Energy", not "kJ".
-- Labels stay short. Machine names may be in capitals (FURNACE I, SAW).
+- Labels stay short. Machine names may be in capitals (WOODPILE, FURNACE I).
 
 ## Look
 - Universal Paperclips style: one plain web page, black text on white, light mode only.
 - Text only, except very simple single-colour graphics for later mechanics (the ball chute, the recorder plot).
 - **Every machine is its own bordered box.** Each border hides a resonance word as notches in the bumper alphabet (see `bumper-alphabet.md` in the Project).
 - No tabs. Anything that has appeared stays on the page.
+- Upgrades to a machine live inside that machine's box (the saw is part of the WOODPILE).
+
+## Costs
+- **Every machine costs both Energy and kg.** The kg is matter built into the machine; both move into committed infrastructure on the ledger. Show both: "800 Energy · 0.2 kg".
 
 ## Pacing
 - The game starts with one button (chop wood). Introduce one element at a time; each appears only after the previous one is used.
