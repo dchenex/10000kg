@@ -69,6 +69,7 @@ canvas{width:100%;height:110px;border:1px solid var(--line);display:block}
       <div class="mach" id="mWood" data-word="OAK" data-side="bottom"><h4>WOODPILE</h4>
         <div class="btns"><button id="chop">chop wood</button><button id="saw" class="hid">saw: off</button></div></div>
       <div class="mach hid" id="mFire" data-word="ASH" data-side="top"><h4>FIRE</h4>
+        <div class="row"><span>Last fire</span><span id="lbF">—</span></div>
         <div class="btns"><button id="fire">set fire</button></div></div>
       <div id="chambers" style="display:contents"></div>
       <div class="mach hid" id="mLink0" data-word="NOTE" data-side="left"><h4>FEED ARM I</h4>
@@ -163,7 +164,7 @@ $('nameIn').addEventListener('input',()=>{$('err').textContent='';});
 function chop(){ if(S.mass<CHOP)return; S.mass-=CHOP;S.wood+=CHOP;S.chops++; }
 $('chop').addEventListener('click',()=>{chop();render();});
 /* open fire: 10% of the wood's energy becomes Energy; the rest stays as heat (later the furnace's starting heat) */
-$('fire').addEventListener('click',()=>{ if(S.wood<CHOP-1e-9)return; const c=S.ch[0],E=CHOP*1e5; S.wood-=CHOP;S.kj+=E*0.1;c.heat+=E*0.9;S.fires++;render();});
+$('fire').addEventListener('click',()=>{ if(S.wood<CHOP-1e-9)return; const c=S.ch[0],E=CHOP*1e5; S.wood-=CHOP;S.kj+=E*0.1;c.heat+=E*0.9;S.fires++;$('lbF').textContent='+'+fmt(E*0.1)+' Energy';render();});
 $('saw').addEventListener('click',()=>{S.saw=!S.saw;$('saw').textContent='saw: '+(S.saw?'on':'off');});
 [0,1].forEach(i=>$('auto'+i).addEventListener('click',()=>{S.auto[i]=!S.auto[i];$('auto'+i).textContent='feed arm: '+(S.auto[i]?'on':'off');}));
 
@@ -172,13 +173,14 @@ function addChamber(i){ const d=document.createElement('div');d.className='mach 
   d.innerHTML=`<h4>FURNACE ${i?'II':'I'}</h4>
   <div class="row"><span>Temperature</span><span id="t${i}">0°</span></div>
   <div class="row"><span>Wood inside</span><span id="m${i}">0.000 kg</span></div>
+  <div class="row"><span>Last burn</span><span id="lb${i}">—</span></div>
   <div class="btns"><button data-a="feed" data-c="${i}">add wood</button><button id="ig${i}" class="${i?'':'hid'}" data-a="ignite" data-c="${i}">burn</button>
   <button id="vt${i}" class="${i?'':'hid'}" data-a="vent" data-c="${i}">vent</button></div>`;
   d.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(b)act(b.dataset.a,i);});
   $('chambers').appendChild(d);marks(d);}
 function act(a,i){ const c=S.ch[i];
   if(a==='feed'){ const cost=c.heat>0?Math.min(PREHEAT,S.kj):0; if(S.wood<FEED-1e-9)return; S.wood-=FEED;c.m+=FEED;S.kj-=cost;c.heat+=cost;S.feeds++; }
-  if(a==='ignite'&&c.m>0){ const E=c.m*1e5,e=eff(T(c)); S.kj+=E*e;c.heat+=E*(1-e);c.m=0;S.ignites++; }
+  if(a==='ignite'&&c.m>0){ const E=c.m*1e5,e=eff(T(c)); S.kj+=E*e;c.heat+=E*(1-e);c.m=0;S.ignites++;const lb=$('lb'+i);if(lb)lb.textContent='+'+fmt(E*e)+' Energy'; }
   if(a==='vent'){ S.mass+=c.heat/1e5;c.heat=0; }
   render(); }
 
@@ -280,7 +282,7 @@ function reveal(){
 function render(){ S.maxKj=Math.max(S.maxKj,S.kj); reveal();
   $('mass').textContent=kg(S.mass); $('wood').textContent=kg(S.wood); $('kj').textContent=fmt(S.kj);
   const s=Math.floor((Date.now()-t0)/1000);$('up').textContent=[s/3600,s/60%60,s%60].map(x=>String(Math.floor(x)).padStart(2,'0')).join(':');
-  S.ch.forEach((c,i)=>{const t=$('t'+i);if(t){t.textContent=deg(T(c));$('m'+i).textContent=kg(c.m);}});
+  S.ch.forEach((c,i)=>{const t=$('t'+i);if(t){const tc=T(c);t.textContent=deg(tc);t.style.color=tc>100?`rgb(${Math.round(Math.min(1,(tc-100)/100)*210)},0,0)`:'';$('m'+i).textContent=kg(c.m);}});
   $('omega').textContent=Math.sqrt(S.fly/5).toFixed(2);$('stock').textContent=S.stock;
   $('lift').disabled=ball.phase!=='idle'||S.fly<LIFT;
   renderProjects();}

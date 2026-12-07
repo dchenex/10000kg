@@ -20,6 +20,10 @@ Rules for anyone (human or Claude) changing this repo. The full design lives in 
 ## Temperature
 - Starts at 0°. Burning is most efficient at **100°**.
 - Furnaces always cool toward 0°. The heat they lose flows into the broken CORE (never just disappears).
+- Above 100° the temperature number turns gradually redder (full red by 200°). This is the only colour in the opening.
+
+## Feedback
+- Show what each burn produced: "Last burn: +23 Energy" in each furnace (and "Last fire" in the FIRE box).
 
 ## Pacing
 - The game starts with one button (chop wood). Introduce one element at a time; each appears only after the previous one is used.
