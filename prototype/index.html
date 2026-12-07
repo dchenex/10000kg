@@ -95,13 +95,11 @@ canvas{width:100%;height:110px;border:1px solid var(--line);display:block}
         <div class="row"><span>Temperature</span><span id="coreT">0°</span></div>
         <div class="row"><span>Needs</span><span id="coreNeed">10,000°</span></div></div>
     </div>
-    <div class="col hid" id="colBall" style="width:226px">
-      <div class="mach" id="mBall" data-word="STONE" data-side="left"><h4>BALL</h4>
-        <div class="row"><span>Energy in ball</span><span id="ballE">0</span></div>
-        <div class="row"><span>Bumpers</span><span id="stock">0</span></div>
-        <div class="row"><span>State</span><span id="rstate">—</span></div>
-        <div class="btns"><button id="clear">clear <span class="gain" id="gClear"></span></button><button id="lift" class="hid">lift</button></div>
-        <svg id="chute" viewBox="0 0 150 660" width="150" height="660" aria-label="Chute with bumper slots" style="display:block;margin-top:8px;touch-action:none"></svg></div>
+    <div class="col hid" id="chuteCol" style="width:170px">
+      <div class="row"><span>Bumpers</span><span id="stock">0</span></div>
+      <div class="row"><span>State</span><span id="rstate">—</span></div>
+      <div class="btns"><button id="clear">clear <span class="gain" id="gClear"></span></button><button id="lift" class="hid">lift</button></div>
+      <svg id="chute" viewBox="0 0 150 660" width="150" height="660" aria-label="Chute with bumper slots" style="display:block;margin-top:8px"></svg>
     </div>
   </div>
 </section>
@@ -218,10 +216,10 @@ const P=[
  {id:'ch2',name:'Second furnace',kj:600,kg:0.5,done:()=>{S.ch.push({m:0,heat:0});addChamber(1);}},
  {id:'fd1',name:'Wood feeder II',kj:1000,kg:0.5,done:()=>{show('fd1');show('fu1');}},
  {id:'ab1',name:'Auto burn II',kj:1200,kg:0.3,done:()=>{show('ab1');show('setRow1');}},
- {id:'rot',name:'Flywheel',kj:8000,kg:5,done:()=>{show('mRot');show('lift');}},];
+ {id:'rot',name:'Flywheel',kj:8000,kg:5,done:()=>show('mRot')},];
 const BUMP={id:'bmp',name:'Bumpers ×5',kj:1000,kg:0.1};
 /* the ball is its own project, available from the start beside the main chain; it costs only 1 kg */
-const BALLP={id:'ball',name:'Ball',kj:0,kg:1,done:()=>{S.stock+=5;show('colBall');drawChute();requestAnimationFrame(spawnBall);}};
+const BALLP={id:'ball',name:'Ball',kj:0,kg:1,done:()=>{requestAnimationFrame(spawnBall);}};  /* buying the ball reveals no new system: only the ball appears */  /* the chute (with bumpers) comes later, with the patterns */
 const nB={};const grow=p=>Math.pow(1.3,nB[p.id]||0);
 const price=p=>Math.round(p.kj*grow(p)),mprice=p=>p.kg; /* similar machines always cost the same mass */
 let lastProj='';
@@ -229,15 +227,15 @@ function renderProjects(){ const next=P.find(p=>!S.bought.has(p.id));
   const btn=p=>{const ok=S.kj>=price(p)&&S.mass>=mprice(p);
     const cost=(p.kj?fmt(price(p))+' Energy · ':'')+mprice(p)+' kg';
     return `<button data-p="${p.id}" ${ok?'':'disabled'}>${p.name}<br><span class="note">${cost}</span></button>`;};
-  /* fixed slots: the next project always sits in slot 1 (an empty placeholder once all are bought), slot 2 holds the ball until it is bought, then bumpers */
-  const html=(next?btn(next):'<button class="ghost" disabled>—<br><span class="note">—</span></button>')+(S.bought.has('ball')?btn(BUMP):btn(BALLP));
+  /* fixed slots: the next project always sits in slot 1 (an empty placeholder once all are bought), slot 2 holds the ball until it is bought */
+  const html=(next?btn(next):'<button class="ghost" disabled>—<br><span class="note">—</span></button>')+(S.bought.has('ball')?'':btn(BALLP));
   if(html!==lastProj){lastProj=html;$('projects').innerHTML=html;}}
 $('projects').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;buy(b.dataset.p==='bmp'?BUMP:b.dataset.p==='ball'?BALLP:P.find(x=>x.id===b.dataset.p));});
 function buy(p){
   const c=price(p),m=mprice(p); if(S.kj<c||S.mass<m)return; S.kj-=c;S.mass-=m;S.committed+=c+m*1e5; prevE-=c; /* purchases don't count toward the per-second rate */
   nB[p.id]=(nB[p.id]||0)+1;S.bought.add(p.id); if(p===BUMP)S.stock+=5; else p.done(); addKg(BOX[p.id],m); render();}
 /* kg built into each machine, shown small in its top-right corner; upgrades add to their machine */
-const BOX={furn:'mCh0',ch2:'mCh1',saw:'mWood',fd0:'mCh0',ab0:'mCh0',fd1:'mCh1',ab1:'mCh1',rot:'mRot',ball:'mBall',bmp:'mBall'};const MKG={};
+const BOX={furn:'mCh0',ch2:'mCh1',saw:'mWood',fd0:'mCh0',ab0:'mCh0',fd1:'mCh1',ab1:'mCh1',rot:'mRot',bmp:'mBall'};const MKG={};
 function addKg(id,m){ const box=$(id);if(!box)return; MKG[id]=Math.round(((MKG[id]||0)+m)*1000)/1000;
   let el=box.querySelector('.kgc'); if(!el){el=document.createElement('span');el.className='kgc';box.appendChild(el);} el.textContent=MKG[id].toLocaleString(undefined,{maximumFractionDigits:3})+' kg'; }
 
@@ -247,6 +245,7 @@ $('engage').addEventListener('click',()=>{S.kj+=S.fly;S.fly=0;render();});
    Its energy (height above the floor + motion) is always on the ledger as S.ballE; its speed is always derived from that energy,
    so physics can never create Energy. Lifting or throwing it costs Energy; bounces and friction lose energy to the CORE;
    bumpers in the chute and the converter at the chute's bottom turn energy back into Energy. */
+const FLOOR_GET=0.3,FLOOR_LOSE=0.3;  /* each floor impact: 30% captured as Energy, 30% lost as heat to the CORE, 40% bounces back (about 50% overall) */
 const K=0.35,R=11,GRAV=1500,BOUNCE=0.75,FRICTION=0.985,MAXV=2500;  /* K = Energy per pixel of height for the 1 kg ball */
 const bEl=document.createElement('div');bEl.id='ballEl';bEl.className='hid';bEl.setAttribute('aria-label','Ball: drag to lift or throw');
 Object.assign(bEl.style,{position:'absolute',width:2*R+'px',height:2*R+'px',borderRadius:'50%',border:'1px solid #000',zIndex:20,touchAction:'none',cursor:'grab',
@@ -302,12 +301,15 @@ function physics(dt){
   /* screen edges */
   const W=pageW();
   if(ball.x<R){ball.x=R;bounceOff(1,0);} if(ball.x>W-R){ball.x=W-R;bounceOff(-1,0);}
-  if(ball.y<R){ball.y=R;bounceOff(0,1);} if(ball.y>=floorY()){ ball.y=floorY(); ball.support=true; const k=S.ballE-PE(ball.y); if(k>0){S.kj+=k;S.ballE-=k;} ball.vx=ball.vy=0; }  /* the bottom of the page absorbs all of the ball's energy as Energy */
+  if(ball.y<R){ball.y=R;bounceOff(0,1);} ball.onFloor=false;
+  if(ball.y>=floorY()){ ball.y=floorY(); ball.support=true; ball.onFloor=true;   /* the bottom of the page captures part of each impact as Energy; the ball bounces with the rest */
+    if(ball.vy>0){ const k=Math.max(0,S.ballE-PE(ball.y)), vn=ball.vy, kn=K*vn*vn/(2*GRAV), got=kn*FLOOR_GET, lost=kn*FLOOR_LOSE; S.kj+=got; S.core+=lost; S.ballE-=got+lost;
+      ball.vy=-vn*Math.sqrt(1-FLOOR_GET-FLOOR_LOSE); if(ac&&vn>250)click(ac.currentTime,Math.min(0.5,vn/3000)); } }
   /* machines */
   if(!ball.inChute) colliders().forEach(hitRect);
   payDeficit();
   /* settle: a slow ball resting on something stops, its last motion lost to the CORE */
-  if(ball.support&&keOf()<0.05&&Math.abs(ball.vy)<20){ loseKE(Math.max(0,S.ballE-PE(ball.y))); ball.vx=ball.vy=0; }
+  if(ball.support&&keOf()<0.05&&Math.abs(ball.vy)<20){ const k=Math.max(0,S.ballE-PE(ball.y)); if(ball.onFloor){S.kj+=k/2;S.core+=k/2;S.ballE-=k;}else loseKE(k); ball.vx=ball.vy=0; }
 }
 /* if the layout ever lifts the ball (a box growing under it), its new height energy is paid for: Energy first, then the CORE */
 function payDeficit(){ const d=PE(ball.y)-S.ballE; if(d<=0)return; const a=Math.min(d,S.kj); S.kj-=a; S.core-=d-a; S.ballE+=d; }
@@ -333,7 +335,7 @@ function letGo(){ if(!ball.held)return; ball.held=false; bEl.style.cursor='grab'
   const c=chuteBox(); if(c&&ball.x>c.l&&ball.x<c.r&&ball.y>c.t&&ball.y<c.b){ball.inChute=true;ball.res=0;ball.next=0;while(ball.next<40&&c.sy(ball.next)<ball.y)ball.next++;}
   render(); }
 bEl.addEventListener('pointerup',letGo); bEl.addEventListener('pointercancel',letGo);
-function spawnBall(){ const r=$('mBall').getBoundingClientRect(); ball.floor=pageH()-R; ball.x=Math.min(pageW()-R,r.left+scrollX+r.width/2); ball.y=ball.floor; ball.vx=ball.vy=0; S.ballE=0; show('ballEl'); bEl.style.display=''; placeBall(); }
+function spawnBall(){ const r=$('pProj').getBoundingClientRect(); ball.floor=pageH()-R; ball.x=Math.min(pageW()-R,r.left+scrollX+r.width/2); ball.y=ball.floor; ball.vx=ball.vy=0; S.ballE=0; show('ballEl'); bEl.style.display=''; placeBall(); }
 /* later, the flywheel can lift the ball to the top of the chute */
 function liftCost(){ const c=chuteBox(); return c?PE(c.t-R-4)-S.ballE:Infinity; }
 $('lift').addEventListener('click',()=>{ if(busy())return; const c=chuteBox(),cost=liftCost(); if(!c||S.fly<cost)return;
@@ -399,7 +401,7 @@ function render(){ S.maxKj=Math.max(S.maxKj,S.kj); reveal();
   $('gSharp').textContent='+0.5 g per sec · '+fmt(sharpCost())+' Energy · '+SHARP_KG+' kg'; $('sharp').disabled=S.kj<sharpCost()||S.mass<SHARP_KG;
   $('gChop').textContent='+'+grams(CHOP)+' wood'; $('gFire').textContent='+'+fmt(CHOP*1e5*0.01)+' Energy'; $('gEng').textContent='+'+fmt(S.fly)+' Energy';
   $('omega').textContent=Math.sqrt(S.fly/5).toFixed(2);$('stock').textContent=S.stock;
-  $('lift').disabled=busy()||S.fly<liftCost(); $('ballE').textContent=fmt(S.ballE); $('gClear').textContent='+'+S.bump.filter(Boolean).length+' bumpers';
+  $('lift').disabled=busy()||S.fly<liftCost(); $('gClear').textContent='+'+S.bump.filter(Boolean).length+' bumpers';
   /* green for + values, red for − values */
   document.querySelectorAll('.gain,.rate').forEach(el=>{const t=el.textContent.trim();el.classList.toggle('pos',t.startsWith('+'));el.classList.toggle('neg',t.startsWith('−'));});
   renderProjects();}
