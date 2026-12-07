@@ -6,6 +6,7 @@ Game-wide rules for anyone (human or Claude) changing this repo. The full design
 - **Use simple terms.** Plain words, never symbols or jargon. "Temperature", not "T". Degrees (°), not "K". "Spin", not "ω". "Energy", not "kJ".
 - **Every button shows what it would give** before it is pressed.
 - **Green for + values, red for − values.**
+- **No repeated information.** Each fact appears once on the page.
 
 ## Look
 - Universal Paperclips style: one plain web page, black text on white, light mode only.

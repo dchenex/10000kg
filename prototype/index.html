@@ -86,9 +86,6 @@ canvas{width:100%;height:110px;border:1px solid var(--line);display:block}
     </div>
     <div class="col proj hid" id="pProj"><div><h3>Projects</h3><div id="projects"></div></div></div>
     <div class="col">
-      <div class="mach hid" id="mRec" data-word="ECHO" data-side="right"><h4>RECORDER</h4>
-        <canvas id="rec" width="560" height="220"></canvas>
-        <div class="btns" id="pens"></div></div>
       <div class="mach hid" id="mRot" data-word="TURN" data-side="top"><h4>FLYWHEEL</h4>
         <div class="row"><span>Heat flow</span><input type="range" id="rate" min="0" max="100" value="0" aria-label="Heat flow"></div>
         <div class="row"><span>Spin</span><span id="omega">0.00</span></div>
@@ -113,7 +110,7 @@ canvas{width:100%;height:110px;border:1px solid var(--line);display:block}
 const AL={A:'00100',B:'10101',C:'01001',D:'01100',E:'10000',F:'11100',G:'11010',H:'10010',I:'00001',J:'01101',K:'01110',L:'01010',M:'00101',N:'11000',O:'00010',P:'10110',Q:'00111',R:'10001',S:'10100',T:'01000',U:'00110',V:'10011',W:'00011',X:'01011',Y:'11001',Z:'11110'};
 const REV={};for(const k in AL)REV[AL[k]]=k;
 /* resonance words: each one is hidden on a machine's border */
-const WORDS=new Set(['OAK','ASH','ONE','TWO','ECHO','TURN','STONE','HEART']);
+const WORDS=new Set(['OAK','ASH','ONE','TWO','TURN','STONE','HEART']);
 const $=id=>document.getElementById(id);
 const fmt=n=>Math.floor(n).toLocaleString();
 const kg=n=>n.toLocaleString(undefined,{minimumFractionDigits:3,maximumFractionDigits:3})+' kg';
@@ -137,6 +134,7 @@ function marks(el){ const w=el.dataset.word,side=el.dataset.side;if(!w||el.query
 /* tuning: 1 kg = 100,000 Energy. One chop = 1 g of wood. */
 /* the CORE collects all heat; it must reach 10,000° before it runs. Hidden from the player for now. */
 const CORE_CAP=10,CORE_NEED=10000;
+const BURN_CD=2; /* seconds before a furnace can burn again */
 const CHOP=0.001,FEED=0.001,HEATCAP=5,COOL=0.03,PREHEAT=0.5,LIFT=200;
 let NAME='',t0=0,last=0;
 const S={fireHeat:0,sawLvl:1,mass:10000,wood:0,kj:0,core:0,fly:0,ballE:0,committed:0,stock:0,bought:new Set(),
@@ -197,7 +195,7 @@ function addChamber(i){ const d=document.createElement('div');d.className='mach 
   $('set'+i).addEventListener('input',e=>{S.set[i]=+e.target.value;$('setV'+i).textContent=S.set[i]+'°';});}
 function act(a,i){ const c=S.ch[i];
   if(a==='feed'){ const cost=c.heat>0?Math.min(PREHEAT,S.kj):0; if(S.wood<FEED-1e-9)return; S.wood-=FEED;c.m+=FEED;S.kj-=cost;c.heat+=cost;S.feeds++; }
-  if(a==='ignite'&&c.m>0){ const E=c.m*1e5,e=eff(T(c)); S.kj+=E*e;c.heat+=E*(1-e);c.m=0;S.ignites++ }
+  if(a==='ignite'&&c.m>0&&Date.now()>=(c.cd||0)){ c.cd=Date.now()+BURN_CD*1000; const E=c.m*1e5,e=eff(T(c)); S.kj+=E*e;c.heat+=E*(1-e);c.m=0;S.ignites++ }
   render(); }
 
 /* projects: a chain, shown one at a time */
@@ -210,7 +208,6 @@ const P=[
  {id:'ch2',name:'Second furnace',kj:600,kg:0.5,done:()=>{S.ch.push({m:0,heat:0});addChamber(1);}},
  {id:'fd1',name:'Wood feeder II',kj:1000,kg:0.5,done:()=>show('fd1')},
  {id:'ab1',name:'Auto burn II',kj:1200,kg:0.3,done:()=>{show('ab1');show('setRow1');}},
- {id:'rec',name:'Recorder',kj:3000,kg:0.3,done:()=>{show('mRec');buildPens();}},
  {id:'rot',name:'Flywheel',kj:8000,kg:5,done:()=>show('mRot')},
  {id:'ball',name:'Ball',kj:500,kg:1,done:()=>{S.stock+=5;show('colBall');drawChute();}},];
 const BUMP={id:'bmp',name:'Bumpers ×5',kj:1000,kg:0.1};
@@ -227,7 +224,7 @@ $('projects').addEventListener('click',e=>{const b=e.target.closest('button');if
   const c=price(p),m=mprice(p); if(S.kj<c||S.mass<m)return; S.kj-=c;S.mass-=m;S.committed+=c+m*1e5; prevE-=c; /* purchases don't count toward the per-second rate */
   nB[p.id]=(nB[p.id]||0)+1;S.bought.add(p.id); if(p===BUMP)S.stock+=5; else p.done(); addKg(BOX[p.id],m); render();});
 /* kg built into each machine, shown small in its top-right corner; upgrades add to their machine */
-const BOX={furn:'mCh0',ch2:'mCh1',saw:'mWood',fd0:'mCh0',ab0:'mCh0',fd1:'mCh1',ab1:'mCh1',rec:'mRec',rot:'mRot',ball:'mBall',bmp:'mBall'};const MKG={};
+const BOX={furn:'mCh0',ch2:'mCh1',saw:'mWood',fd0:'mCh0',ab0:'mCh0',fd1:'mCh1',ab1:'mCh1',rot:'mRot',ball:'mBall',bmp:'mBall'};const MKG={};
 function addKg(id,m){ const box=$(id);if(!box)return; MKG[id]=Math.round(((MKG[id]||0)+m)*1000)/1000;
   let el=box.querySelector('.kgc'); if(!el){el=document.createElement('span');el.className='kgc';box.appendChild(el);} el.textContent=MKG[id].toLocaleString(undefined,{maximumFractionDigits:3})+' kg'; }
 
@@ -262,27 +259,14 @@ function drawChute(){ let h=`<line x1="20" y1="${Y1}" x2="20" y2="${Y0-25}" stro
 $('chute').addEventListener('click',e=>{const r=e.target.closest('[data-s]');if(!r||ball.phase!=='idle')return;const i=+r.dataset.s;
   if(S.bump[i]){S.bump[i]=false;S.stock++;}else if(S.stock>0){S.bump[i]=true;S.stock--;} drawChute();render();});
 
-/* recorder */
-const CH=['Energy','Temperature I','Temperature II','Spin','Mass','·'];const BUF=280;const hist=CH.map(()=>[]);let pens=[0,1,2],sampleT=0;
-function buildPens(){ $('pens').innerHTML=pens.map((p,j)=>`<select data-j="${j}" aria-label="pen ${j+1}">${CH.map((c,k)=>`<option value="${k}" ${k===p?'selected':''}>${c}</option>`).join('')}</select>`).join('');}
-$('pens').addEventListener('change',e=>{pens[+e.target.dataset.j]=+e.target.value;});
-function sample(){ const v=[S.kj,T(S.ch[0]),S.ch[1]?T(S.ch[1]):0,Math.sqrt(S.fly/5),S.mass,S.receiver];S.receiver*=0.5;
-  v.forEach((x,k)=>{hist[k].push(x);if(hist[k].length>BUF)hist[k].shift();});}
-function drawRec(){ const cv=$('rec'),g=cv.getContext('2d');g.clearRect(0,0,cv.width,cv.height);g.strokeStyle='#eee';
-  for(let y=55;y<220;y+=55){g.beginPath();g.moveTo(0,y);g.lineTo(cv.width,y);g.stroke();}
-  g.strokeStyle='#000';g.lineWidth=1.5;pens.forEach((k,j)=>{const a=hist[k];if(a.length<2)return;
-    let lo=Math.min(...a),hi=Math.max(...a);if(hi-lo<1e-9){lo-=1;hi+=1;}
-    g.setLineDash([[],[6,4],[2,3]][j]);g.beginPath();a.forEach((x,i)=>{const px=i*cv.width/BUF,py=210-(x-lo)/(hi-lo)*200;i?g.lineTo(px,py):g.moveTo(px,py);});g.stroke();});
-  g.setLineDash([]);}
-
 /* first contact (mockup of the multiplayer reveal) */
-function firstContact(){ rhythm('VESPER'); S.receiver=1; S.mass-=3; C0-=3e5; render(); }
+function firstContact(){ rhythm('VESPER'); S.mass-=3; C0-=3e5; render(); }
 
 /* tick */
 let sawT=0;
 let prevW=0,prevE=0,rateW=0,rateE=0;
 function tick(){ const now=Date.now(),dt=(now-last)/1000;last=now;
-  const draw=(S.saw?0.1:0)+(S.bought.has('rec')?0.2:0)+(S.bought.has('rot')?0.3:0)+S.fd.filter(Boolean).length*0.1+S.ab.filter(Boolean).length*0.1;
+  const draw=(S.saw?0.1:0)+(S.bought.has('rot')?0.3:0)+S.fd.filter(Boolean).length*0.1+S.ab.filter(Boolean).length*0.1;
   const d=Math.min(S.kj,draw*dt);S.kj-=d;S.core+=d;
   /* furnaces always cool toward 0°; the heat they lose flows into the broken CORE */
   {const fl=S.fireHeat*(1-Math.exp(-COOL*dt));S.fireHeat-=fl;S.core+=fl;}
@@ -295,7 +279,6 @@ function tick(){ const now=Date.now(),dt=(now-last)/1000;last=now;
   S.ab.forEach((on,i)=>{const c=S.ch[i];if(on&&c&&c.m>0&&T(c)<S.set[i])act('ignite',i);});
   if(S.bought.has('rot')&&S.ch[1]){ const r=+$('rate').value/100,[a,b]=S.ch,hot=a.heat>=b.heat?a:b,cold=hot===a?b:a;
     const q=r*0.02*(hot.heat-cold.heat)/2*dt; if(q>0){const w=q*(T(hot)-T(cold))/Math.max(1,T(hot));hot.heat-=q;S.fly+=w;cold.heat+=q-w;} }
-  if(S.bought.has('rec')){sampleT+=dt;if(sampleT>=0.5){sampleT=0;sample();drawRec();}}
   const tot=(S.mass+S.wood)*1e5+S.kj+S.core+S.ch.reduce((s,c)=>s+c.m*1e5+c.heat,0)+S.fly+S.ballE+S.committed+S.fireHeat;
   if(Math.abs(tot-C0)>1)console.warn('ledger drift',tot-C0);
   /* per-second rates for resources, smoothed over a few seconds; shown once any automatic machine is on */
@@ -317,7 +300,7 @@ function render(){ S.maxKj=Math.max(S.maxKj,S.kj); reveal();
   const s=Math.floor((Date.now()-t0)/1000);$('up').textContent=[s/3600,s/60%60,s%60].map(x=>String(Math.floor(x)).padStart(2,'0')).join(':');
   S.ch.forEach((c,i)=>{const t=$('t'+i);if(t){const tc=T(c);t.textContent=deg(tc);t.style.color=tc>100?`rgb(${Math.round(Math.min(1,(tc-100)/100)*210)},0,0)`:'';$('m'+i).textContent=kg(c.m);
     const e=eff(tc); $('gFeed'+i).textContent='+'+grams(FEED);
-    $('gIg'+i).textContent=c.m>0?'+'+fmt(c.m*1e5*e)+' Energy':'+0 Energy'; $('gPg'+i).textContent=fmt(100*e)+' per g'; $('gAb'+i).textContent='below '+S.set[i]+'°';}});
+    $('gIg'+i).textContent=c.m>0?'+'+fmt(c.m*1e5*e)+' Energy':'+0 Energy'; $('gPg'+i).textContent=fmt(100*e)+' per g'; const ib=$('ig'+i); if(ib)ib.disabled=Date.now()<(c.cd||0);}});
   {const ct=S.core/CORE_CAP;$('coreT').textContent=deg(ct);if(ct>=CORE_NEED&&!S.coreOn){S.coreOn=true;$('coreSt').textContent='running';}}
   $('gSaw').textContent='+'+sawRate().toFixed(1)+' g per sec';
   $('gSharp').textContent='+0.5 g per sec · '+fmt(sharpCost())+' Energy · '+SHARP_KG+' kg'; $('sharp').disabled=S.kj<sharpCost()||S.mass<SHARP_KG;
