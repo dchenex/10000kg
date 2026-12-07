@@ -136,7 +136,7 @@ const CORE_CAP=10,CORE_NEED=10000;
 const BURN_CD=2; /* seconds before a furnace can burn again */
 const CHOP=0.001,FEED=0.001,HEATCAP=5,COOL=0.03,PREHEAT=0.5;
 let NAME='',t0=0,last=0;
-const S={fireHeat:0,sawLvl:1,mass:10000,wood:0,kj:0,core:0,fly:0,ballE:0,committed:0,stock:0,bought:new Set(),
+const S={spent:0,fireHeat:0,sawLvl:1,mass:10000,wood:0,kj:0,core:0,fly:0,ballE:0,committed:0,stock:0,bought:new Set(),
   fd:[false,false],fdLvl:[1,1],ab:[false,false],set:[100,100],saw:false,ch:[{m:0,heat:0}],bump:Array(40).fill(false),transmitted:false,receiver:0,
   chops:0,fires:0,feeds:0,ignites:0,maxT:0,maxKj:0};
 let C0=S.mass*1e5;
@@ -169,7 +169,7 @@ $('nameForm').addEventListener('submit',e=>{e.preventDefault();
 /* mockup shortcut: start where the ball can be bought. Turns 0.06 kg of mass straight into Energy (the ledger still balances)
    and buys everything before the flywheel. Only used when the link ends with #ball. */
 function preset(){ const x=0.06; S.mass-=x; S.kj+=x*1e5; S.chops=S.fires=S.feeds=S.ignites=1; for(let i=0;i<30;i++)chop();
-  for(const id of ['furn','saw','fd0','ab0','ch2','fd1','ab1'])buy(P.find(p=>p.id===id)); S.maxKj=S.kj; prevE=S.kj; prevW=S.wood; }
+  for(const id of ['furn','saw','fd0','ab0','ch2','fd1','ab1'])buy(P.find(p=>p.id===id)); S.maxKj=S.kj; S.spent=0; rHist.length=0; }
 $('nameIn').addEventListener('input',()=>{$('err').textContent='';});
 
 /* woodpile, fire, saw */
@@ -181,7 +181,7 @@ $('saw').addEventListener('click',()=>{S.saw=!S.saw;$('sawLbl').textContent='saw
 /* saw upgrade: each sharpening adds 0.5 g per sec; Energy price rises, kg stays the same */
 const FU_KG=0.1,fuCost=i=>Math.round(500*Math.pow(1.5,S.fdLvl[i]-1)),fdRate=i=>1.0*S.fdLvl[i];
 const SHARP_KG=0.1,sharpCost=()=>Math.round(1200*Math.pow(1.5,S.sawLvl-1)),sawRate=()=>0.5*S.sawLvl;
-$('sharp').addEventListener('click',()=>{const c=sharpCost();if(S.kj<c||S.mass<SHARP_KG)return;S.kj-=c;S.mass-=SHARP_KG;S.committed+=c+SHARP_KG*1e5;prevE-=c;S.sawLvl++;addKg('mWood',SHARP_KG);render();});
+$('sharp').addEventListener('click',()=>{const c=sharpCost();if(S.kj<c||S.mass<SHARP_KG)return;S.kj-=c;S.mass-=SHARP_KG;S.committed+=c+SHARP_KG*1e5;S.spent+=c;S.sawLvl++;addKg('mWood',SHARP_KG);render();});
 
 /* furnaces, one box each */
 function addChamber(i){ const d=document.createElement('div');d.className='mach new';d.id='mCh'+i;d.dataset.word=i?'TWO':'ONE';d.dataset.side=i?'bottom':'right';
@@ -199,7 +199,7 @@ function addChamber(i){ const d=document.createElement('div');d.className='mach 
   $('fd'+i).addEventListener('click',()=>{S.fd[i]=!S.fd[i];$('fdL'+i).textContent='feeder: '+(S.fd[i]?'on':'off');});
   $('ab'+i).addEventListener('click',()=>{S.ab[i]=!S.ab[i];$('abL'+i).textContent='auto burn: '+(S.ab[i]?'on':'off');});
   /* feeder upgrade: each one adds 1 g per sec; Energy price rises, kg stays the same */
-  $('fu'+i).addEventListener('click',()=>{const c=fuCost(i);if(S.kj<c||S.mass<FU_KG)return;S.kj-=c;S.mass-=FU_KG;S.committed+=c+FU_KG*1e5;prevE-=c;S.fdLvl[i]++;addKg('mCh'+i,FU_KG);render();});
+  $('fu'+i).addEventListener('click',()=>{const c=fuCost(i);if(S.kj<c||S.mass<FU_KG)return;S.kj-=c;S.mass-=FU_KG;S.committed+=c+FU_KG*1e5;S.spent+=c;S.fdLvl[i]++;addKg('mCh'+i,FU_KG);render();});
   $('set'+i).addEventListener('input',e=>{S.set[i]=+e.target.value;$('setV'+i).textContent=S.set[i]+'°';});}
 function act(a,i){ const c=S.ch[i];
   if(a==='feed'){ const cost=c.heat>0?Math.min(PREHEAT,S.kj):0; if(S.wood<FEED-1e-9)return; S.wood-=FEED;c.m+=FEED;S.kj-=cost;c.heat+=cost;S.feeds++; }
@@ -232,7 +232,7 @@ function renderProjects(){ const next=P.find(p=>!S.bought.has(p.id));
   if(html!==lastProj){lastProj=html;$('projects').innerHTML=html;}}
 $('projects').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;buy(b.dataset.p==='bmp'?BUMP:b.dataset.p==='ball'?BALLP:P.find(x=>x.id===b.dataset.p));});
 function buy(p){
-  const c=price(p),m=mprice(p); if(S.kj<c||S.mass<m)return; S.kj-=c;S.mass-=m;S.committed+=c+m*1e5; prevE-=c; /* purchases don't count toward the per-second rate */
+  const c=price(p),m=mprice(p); if(S.kj<c||S.mass<m)return; S.kj-=c;S.mass-=m;S.committed+=c+m*1e5; S.spent+=c; /* purchases don't count toward the per-second rate */
   nB[p.id]=(nB[p.id]||0)+1;S.bought.add(p.id); if(p===BUMP)S.stock+=5; else p.done(); addKg(BOX[p.id],m); render();}
 /* kg built into each machine, shown small in its top-right corner; upgrades add to their machine */
 const BOX={furn:'mCh0',ch2:'mCh1',saw:'mWood',fd0:'mCh0',ab0:'mCh0',fd1:'mCh1',ab1:'mCh1',rot:'mRot',bmp:'mBall'};const MKG={};
@@ -360,7 +360,8 @@ function firstContact(){ rhythm('VESPER'); S.mass-=3; C0-=3e5; render(); }
 
 /* tick */
 let sawT=0;
-let prevW=0,prevE=0,rateW=0,rateE=0;
+const RATE_WIN=10; /* seconds in the rolling average */
+const rHist=[]; let rateW=0,rateE=0;
 function tick(){ const now=Date.now(),dt=(now-last)/1000;last=now;
   const draw=(S.saw?0.1:0)+(S.bought.has('rot')?0.3:0)+S.fd.filter(Boolean).length*0.1+S.ab.filter(Boolean).length*0.1;
   const d=Math.min(S.kj,draw*dt);S.kj-=d;S.core+=d;
@@ -378,7 +379,9 @@ function tick(){ const now=Date.now(),dt=(now-last)/1000;last=now;
   const tot=(S.mass+S.wood)*1e5+S.kj+S.core+S.ch.reduce((s,c)=>s+c.m*1e5+c.heat,0)+S.fly+S.ballE+S.committed+S.fireHeat;
   if(Math.abs(tot-C0)>1)console.warn('ledger drift',tot-C0);
   /* per-second rates for resources, smoothed over a few seconds; shown once any automatic machine is on */
-  if(dt>0){const a=1-Math.exp(-dt/3);rateW+=a*((S.wood-prevW)/dt-rateW);rateE+=a*((S.kj-prevE)/dt-rateE);} prevW=S.wood;prevE=S.kj;
+  /* rolling average over the last RATE_WIN seconds; Energy spent on purchases is added back so buying doesn't look like a loss */
+  {const t=now/1000; rHist.push([t,S.wood,S.kj+(S.spent||0)]); while(rHist.length>2&&t-rHist[0][0]>RATE_WIN)rHist.shift();
+   const a=rHist[0],b=rHist[rHist.length-1],span=b[0]-a[0]; if(span>=1){rateW=(b[1]-a[1])/span;rateE=(b[2]-a[2])/span;}}
   if(S.saw||S.fd.some(Boolean)||S.ab.some(Boolean)){show('rWood');show('rKj');}
   const sg=v=>(v<0?'−':'+')+Math.abs(v).toFixed(1);
   $('rWood').textContent=sg(rateW*1000)+' g per sec'; $('rKj').textContent=sg(rateE)+' per sec';
