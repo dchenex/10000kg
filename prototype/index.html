@@ -201,10 +201,10 @@ function act(a,i){ const c=S.ch[i];
 /* every machine costs Energy and kg: the kg is matter built into the machine (committed on the ledger) */
 const P=[
  {id:'furn',name:'Make furnace',kj:20,kg:0.5,done:()=>{$('mFire').classList.add('hid');addChamber(0);}},
- {id:'fd0',name:'Wood feeder I',kj:150,kg:0.5,done:()=>show('fd0')},
- {id:'ab0',name:'Auto burn I',kj:300,kg:0.3,done:()=>{show('ab0');show('setRow0');}},
+ {id:'saw',name:'Saw',kj:100,kg:0.2,done:()=>{show('saw');show('sharp');}},
+ {id:'fd0',name:'Wood feeder I',kj:250,kg:0.5,done:()=>show('fd0')},
+ {id:'ab0',name:'Auto burn I',kj:400,kg:0.3,done:()=>{show('ab0');show('setRow0');}},
  {id:'ch2',name:'Second furnace',kj:600,kg:0.5,done:()=>{S.ch.push({m:0,heat:0});addChamber(1);}},
- {id:'saw',name:'Saw',kj:800,kg:0.2,done:()=>{show('saw');show('sharp');}},
  {id:'fd1',name:'Wood feeder II',kj:1000,kg:0.5,done:()=>show('fd1')},
  {id:'ab1',name:'Auto burn II',kj:1200,kg:0.3,done:()=>{show('ab1');show('setRow1');}},
  {id:'rec',name:'Recorder',kj:3000,kg:0.3,done:()=>{show('mRec');buildPens();}},
