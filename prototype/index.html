@@ -19,6 +19,8 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 select,input{font:inherit;font-size:16px;accent-color:#000}
 .hid{display:none!important}
 .note{color:var(--dim);font-size:13px}
+.gain{color:var(--dim);font-size:12px}
+button:disabled .gain{color:inherit}
 @keyframes in{from{opacity:0}to{opacity:1}}
 .new{animation:in 1.2s ease}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -67,10 +69,9 @@ canvas{width:100%;height:110px;border:1px solid var(--line);display:block}
         <div class="row hid" id="eRow"><span>Energy</span><span id="kj">0</span></div>
       </div>
       <div class="mach" id="mWood" data-word="OAK" data-side="bottom"><h4>WOODPILE</h4>
-        <div class="btns"><button id="chop">chop wood</button><button id="saw" class="hid">saw: off</button></div></div>
+        <div class="btns"><button id="chop">chop wood <span class="gain" id="gChop"></span></button><button id="saw" class="hid">saw: off</button></div></div>
       <div class="mach hid" id="mFire" data-word="ASH" data-side="top"><h4>FIRE</h4>
-        <div class="row"><span>Last fire</span><span id="lbF">—</span></div>
-        <div class="btns"><button id="fire">set fire</button></div></div>
+        <div class="btns"><button id="fire">set fire <span class="gain" id="gFire"></span></button></div></div>
       <div id="chambers" style="display:contents"></div>
       <div class="mach hid" id="mLink0" data-word="NOTE" data-side="left"><h4>FEED ARM I</h4>
         <div class="btns"><button id="auto0" data-c="0">feed arm: off</button></div></div>
@@ -82,7 +83,7 @@ canvas{width:100%;height:110px;border:1px solid var(--line);display:block}
       <div class="mach hid" id="mRot" data-word="TURN" data-side="top"><h4>FLYWHEEL</h4>
         <div class="row"><span>Heat flow</span><input type="range" id="rate" min="0" max="100" value="0" aria-label="Heat flow"></div>
         <div class="row"><span>Spin</span><span id="omega">0.00</span></div>
-        <div class="btns"><button id="engage">take Energy</button></div></div>
+        <div class="btns"><button id="engage">take Energy <span class="gain" id="gEng"></span></button></div></div>
       <div class="mach hid" id="mCore" data-word="HEART" data-side="bottom"><h4>CORE</h4>
         <div class="row"><span>Status</span><span>broken</span></div>
         <div class="row"><span>Stored</span><span>—</span></div></div>
@@ -110,6 +111,7 @@ const $=id=>document.getElementById(id);
 const fmt=n=>Math.floor(n).toLocaleString();
 const kg=n=>n.toLocaleString(undefined,{minimumFractionDigits:3,maximumFractionDigits:3})+' kg';
 const deg=n=>fmt(n)+'°';
+const grams=k=>k>=1?kg(k):(k*1000).toFixed(k*1000<10?1:0)+' g';
 const ROMAN=['I','II','III','IV','V','VI','VII','VIII'];
 const show=id=>{const el=$(id);if(el.classList.contains('hid')){el.classList.remove('hid');el.classList.add('new');}};
 
@@ -164,7 +166,7 @@ $('nameIn').addEventListener('input',()=>{$('err').textContent='';});
 function chop(){ if(S.mass<CHOP)return; S.mass-=CHOP;S.wood+=CHOP;S.chops++; }
 $('chop').addEventListener('click',()=>{chop();render();});
 /* open fire: 10% of the wood's energy becomes Energy; the rest stays as heat (later the furnace's starting heat) */
-$('fire').addEventListener('click',()=>{ if(S.wood<CHOP-1e-9)return; const c=S.ch[0],E=CHOP*1e5; S.wood-=CHOP;S.kj+=E*0.1;c.heat+=E*0.9;S.fires++;$('lbF').textContent='+'+fmt(E*0.1)+' Energy';render();});
+$('fire').addEventListener('click',()=>{ if(S.wood<CHOP-1e-9)return; const c=S.ch[0],E=CHOP*1e5; S.wood-=CHOP;S.kj+=E*0.1;c.heat+=E*0.9;S.fires++;render();});
 $('saw').addEventListener('click',()=>{S.saw=!S.saw;$('saw').textContent='saw: '+(S.saw?'on':'off');});
 [0,1].forEach(i=>$('auto'+i).addEventListener('click',()=>{S.auto[i]=!S.auto[i];$('auto'+i).textContent='feed arm: '+(S.auto[i]?'on':'off');}));
 
@@ -173,14 +175,13 @@ function addChamber(i){ const d=document.createElement('div');d.className='mach 
   d.innerHTML=`<h4>FURNACE ${i?'II':'I'}</h4>
   <div class="row"><span>Temperature</span><span id="t${i}">0°</span></div>
   <div class="row"><span>Wood inside</span><span id="m${i}">0.000 kg</span></div>
-  <div class="row"><span>Last burn</span><span id="lb${i}">—</span></div>
-  <div class="btns"><button data-a="feed" data-c="${i}">add wood</button><button id="ig${i}" class="${i?'':'hid'}" data-a="ignite" data-c="${i}">burn</button>
-  <button id="vt${i}" class="${i?'':'hid'}" data-a="vent" data-c="${i}">vent</button></div>`;
+  <div class="btns"><button data-a="feed" data-c="${i}">add wood <span class="gain" id="gFeed${i}"></span></button><button id="ig${i}" class="${i?'':'hid'}" data-a="ignite" data-c="${i}">burn <span class="gain" id="gIg${i}"></span></button>
+  <button id="vt${i}" class="${i?'':'hid'}" data-a="vent" data-c="${i}">vent <span class="gain" id="gVt${i}"></span></button></div>`;
   d.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(b)act(b.dataset.a,i);});
   $('chambers').appendChild(d);marks(d);}
 function act(a,i){ const c=S.ch[i];
   if(a==='feed'){ const cost=c.heat>0?Math.min(PREHEAT,S.kj):0; if(S.wood<FEED-1e-9)return; S.wood-=FEED;c.m+=FEED;S.kj-=cost;c.heat+=cost;S.feeds++; }
-  if(a==='ignite'&&c.m>0){ const E=c.m*1e5,e=eff(T(c)); S.kj+=E*e;c.heat+=E*(1-e);c.m=0;S.ignites++;const lb=$('lb'+i);if(lb)lb.textContent='+'+fmt(E*e)+' Energy'; }
+  if(a==='ignite'&&c.m>0){ const E=c.m*1e5,e=eff(T(c)); S.kj+=E*e;c.heat+=E*(1-e);c.m=0;S.ignites++ }
   if(a==='vent'){ S.mass+=c.heat/1e5;c.heat=0; }
   render(); }
 
@@ -282,7 +283,10 @@ function reveal(){
 function render(){ S.maxKj=Math.max(S.maxKj,S.kj); reveal();
   $('mass').textContent=kg(S.mass); $('wood').textContent=kg(S.wood); $('kj').textContent=fmt(S.kj);
   const s=Math.floor((Date.now()-t0)/1000);$('up').textContent=[s/3600,s/60%60,s%60].map(x=>String(Math.floor(x)).padStart(2,'0')).join(':');
-  S.ch.forEach((c,i)=>{const t=$('t'+i);if(t){const tc=T(c);t.textContent=deg(tc);t.style.color=tc>100?`rgb(${Math.round(Math.min(1,(tc-100)/100)*210)},0,0)`:'';$('m'+i).textContent=kg(c.m);}});
+  S.ch.forEach((c,i)=>{const t=$('t'+i);if(t){const tc=T(c);t.textContent=deg(tc);t.style.color=tc>100?`rgb(${Math.round(Math.min(1,(tc-100)/100)*210)},0,0)`:'';$('m'+i).textContent=kg(c.m);
+    const e=eff(tc); $('gFeed'+i).textContent='+'+grams(FEED)+' inside'+(c.heat>0?' · −'+PREHEAT+' Energy':'');
+    $('gIg'+i).textContent=c.m>0?'+'+fmt(c.m*1e5*e)+' Energy':'+0 Energy'; $('gVt'+i).textContent='+'+grams(c.heat/1e5);}});
+  $('gChop').textContent='+'+grams(CHOP)+' wood'; $('gFire').textContent='+'+fmt(CHOP*1e5*0.1)+' Energy'; $('gEng').textContent='+'+fmt(S.fly)+' Energy';
   $('omega').textContent=Math.sqrt(S.fly/5).toFixed(2);$('stock').textContent=S.stock;
   $('lift').disabled=ball.phase!=='idle'||S.fly<LIFT;
   renderProjects();}
