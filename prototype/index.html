@@ -49,7 +49,7 @@ button:disabled .gain{color:inherit}
 .col{width:310px;display:flex;flex-direction:column;gap:22px}
 .row{display:flex;justify-content:space-between;gap:8px}
 .btns{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}
-/* fixed-size buttons and reserved space: buttons never move once they appear */
+/* fixed-size buttons: text changes never resize or shift buttons; machines may grow when new functions are added */
 .btns button{width:88px;height:60px;text-align:left;padding:3px 7px;line-height:1.15;flex:none}
 .btns .gain{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ghost{visibility:hidden}
@@ -76,8 +76,8 @@ canvas{width:100%;height:110px;border:1px solid var(--line);display:block}
         <div class="row ghost" id="eRow"><span>Energy</span><span><span id="kj">0</span><span class="rate ghost" id="rKj"></span></span></div>
       </div>
       <div class="mach" id="mWood" data-word="OAK" data-side="bottom"><h4>WOODPILE</h4>
-        <div class="btns"><button id="chop">chop wood <span class="gain" id="gChop"></span></button><button id="saw" class="ghost"><span id="sawLbl">saw: off</span> <span class="gain" id="gSaw"></span></button></div>
-        <div class="btns"><button id="sharp" class="ghost wide">sharpen saw <span class="gain" id="gSharp"></span></button></div></div>
+        <div class="btns"><button id="chop">chop wood <span class="gain" id="gChop"></span></button><button id="saw" class="hid"><span id="sawLbl">saw: off</span> <span class="gain" id="gSaw"></span></button></div>
+        <div class="btns"><button id="sharp" class="hid wide">sharpen saw <span class="gain" id="gSharp"></span></button></div></div>
       <div class="mach hid" id="mFire" data-word="ASH" data-side="top"><h4>FIRE</h4>
         <div class="btns"><button id="fire">set fire <span class="gain" id="gFire"></span></button></div></div>
       <div id="chambers" style="display:contents"></div>
@@ -181,12 +181,12 @@ function addChamber(i){ const d=document.createElement('div');d.className='mach 
   d.innerHTML=`<h4>FURNACE ${i?'II':'I'}</h4>
   <div class="row"><span>Temperature</span><span id="t${i}">0°</span></div>
   <div class="row"><span>Wood inside</span><span id="m${i}">0.000 kg</span></div>
-  <div class="btns"><button data-a="feed" data-c="${i}">add wood <span class="gain" id="gFeed${i}"></span></button><button id="ig${i}" class="${i?'':'ghost'}" data-a="ignite" data-c="${i}">burn <span class="gain" id="gIg${i}"></span><span class="gain" id="gPg${i}"></span></button>
-  <button id="vt${i}" class="${i?'':'ghost'}" data-a="vent" data-c="${i}">vent <span class="gain" id="gVt${i}"></span></button></div>
-  <div class="btns"><button id="auto${i}" class="ghost">arm: off</button></div>`;
+  <div class="btns"><button data-a="feed" data-c="${i}">add wood <span class="gain" id="gFeed${i}"></span></button><button id="ig${i}" class="${i?'':'hid'}" data-a="ignite" data-c="${i}">burn <span class="gain" id="gIg${i}"></span><span class="gain" id="gPg${i}"></span></button>
+  <button id="vt${i}" class="${i?'':'hid'}" data-a="vent" data-c="${i}">vent <span class="gain" id="gVt${i}"></span></button></div>
+  <div class="btns"><button id="auto${i}" class="hid">arm: off</button></div>`;
   d.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(b)act(b.dataset.a,i);});
   $('chambers').appendChild(d);marks(d);
-  /* the feed arm (automation) lives in its furnace's box; its slot is reserved from the start */
+  /* the feed arm (automation) lives in its furnace's box and appears when bought */
   $('auto'+i).addEventListener('click',()=>{S.auto[i]=!S.auto[i];$('auto'+i).textContent='arm: '+(S.auto[i]?'on':'off');});}
 function act(a,i){ const c=S.ch[i];
   if(a==='feed'){ const cost=c.heat>0?Math.min(PREHEAT,S.kj):0; if(S.wood<FEED-1e-9)return; S.wood-=FEED;c.m+=FEED;S.kj-=cost;c.heat+=cost;S.feeds++; }

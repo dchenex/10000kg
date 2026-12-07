@@ -11,7 +11,7 @@ Game-wide rules for anyone (human or Claude) changing this repo. The full design
 - Text only, except very simple graphics for later mechanics.
 - **Every machine is its own bordered box.** Each border hides a resonance word as notches in the bumper alphabet. A machine's upgrades and automation live inside its box.
 - No tabs. Anything that has appeared stays on the page.
-- **Buttons never move.** Fixed button sizes; reserve space for anything that appears later; new machines only appear below or to the right of existing ones.
+- **Fixed button sizes:** a button never resizes or shifts because its text changes. A machine may grow and rearrange its buttons when it gains new functionality. New machines appear below or to the right of existing ones.
 - Each machine shows the kg built into it in small text in its corner.
 - Once any automatic machine is on, each resource shows its + or − per second.
 
