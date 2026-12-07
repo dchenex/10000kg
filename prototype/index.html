@@ -92,8 +92,9 @@ canvas{width:100%;height:110px;border:1px solid var(--line);display:block}
         <div class="row"><span>Spin</span><span id="omega">0.00</span></div>
         <div class="btns"><button id="engage">take Energy <span class="gain" id="gEng"></span></button></div></div>
       <div class="mach hid" id="mCore" data-word="HEART" data-side="bottom"><h4>CORE</h4>
-        <div class="row"><span>Status</span><span>broken</span></div>
-        <div class="row"><span>Stored</span><span>—</span></div></div>
+        <div class="row"><span>Status</span><span id="coreSt">broken</span></div>
+        <div class="row"><span>Temperature</span><span id="coreT">0°</span></div>
+        <div class="row"><span>Needs</span><span id="coreNeed">10,000°</span></div></div>
     </div>
     <div class="col hid" id="colBall" style="width:214px">
       <div class="mach" id="mBall" data-word="STONE" data-side="left"><h4>BALL</h4>
@@ -132,6 +133,8 @@ function marks(el){ const w=el.dataset.word,side=el.dataset.side;if(!w||el.query
   el.appendChild(s);}
 
 /* tuning: 1 kg = 100,000 Energy. One chop = 1 g of wood. */
+/* the CORE collects all heat; it must reach 10,000° before it runs */
+const CORE_CAP=10,CORE_NEED=10000;
 const CHOP=0.001,FEED=0.001,HEATCAP=5,COOL=0.03,PREHEAT=0.5,LIFT=200;
 let NAME='',t0=0,last=0;
 const S={fireHeat:0,sawLvl:1,mass:10000,wood:0,kj:0,core:0,fly:0,ballE:0,committed:0,stock:0,bought:new Set(),
@@ -314,6 +317,7 @@ function render(){ S.maxKj=Math.max(S.maxKj,S.kj); reveal();
   S.ch.forEach((c,i)=>{const t=$('t'+i);if(t){const tc=T(c);t.textContent=deg(tc);t.style.color=tc>100?`rgb(${Math.round(Math.min(1,(tc-100)/100)*210)},0,0)`:'';$('m'+i).textContent=kg(c.m);
     const e=eff(tc); $('gFeed'+i).textContent='+'+grams(FEED);
     $('gIg'+i).textContent=c.m>0?'+'+fmt(c.m*1e5*e)+' Energy':'+0 Energy'; $('gPg'+i).textContent=fmt(100*e)+' per g'; $('gAb'+i).textContent='below '+S.set[i]+'°';}});
+  {const ct=S.core/CORE_CAP;$('coreT').textContent=deg(ct);if(ct>=CORE_NEED&&!S.coreOn){S.coreOn=true;$('coreSt').textContent='running';}}
   $('gSaw').textContent='+'+sawRate().toFixed(1)+' g per sec';
   $('gSharp').textContent='+0.5 g per sec · '+fmt(sharpCost())+' Energy · '+SHARP_KG+' kg'; $('sharp').disabled=S.kj<sharpCost()||S.mass<SHARP_KG;
   $('gChop').textContent='+'+grams(CHOP)+' wood'; $('gFire').textContent='+'+fmt(CHOP*1e5*0.01)+' Energy'; $('gEng').textContent='+'+fmt(S.fly)+' Energy';
