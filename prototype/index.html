@@ -50,9 +50,10 @@ button:disabled .gain{color:inherit}
 .row{display:flex;justify-content:space-between;gap:8px}
 .btns{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}
 /* fixed-size buttons and reserved space: buttons never move once they appear */
-.btns button{width:88px;height:46px;text-align:left;padding:3px 7px;line-height:1.15;flex:none}
+.btns button{width:88px;height:60px;text-align:left;padding:3px 7px;line-height:1.15;flex:none}
 .btns .gain{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ghost{visibility:hidden}
+.btns button.wide{width:276px;height:46px}
 .rate{display:inline-block;width:118px;text-align:right;font-size:12px;color:var(--dim)}
 .mach{position:relative;border:1px solid #000;padding:8px 12px 10px}
 .mach h4{font-size:13px;font-weight:bold;margin:0 0 6px}
@@ -75,7 +76,8 @@ canvas{width:100%;height:110px;border:1px solid var(--line);display:block}
         <div class="row ghost" id="eRow"><span>Energy</span><span><span id="kj">0</span><span class="rate ghost" id="rKj"></span></span></div>
       </div>
       <div class="mach" id="mWood" data-word="OAK" data-side="bottom"><h4>WOODPILE</h4>
-        <div class="btns"><button id="chop">chop wood <span class="gain" id="gChop"></span></button><button id="saw" class="ghost">saw: off</button></div></div>
+        <div class="btns"><button id="chop">chop wood <span class="gain" id="gChop"></span></button><button id="saw" class="ghost"><span id="sawLbl">saw: off</span> <span class="gain" id="gSaw"></span></button></div>
+        <div class="btns"><button id="sharp" class="ghost wide">sharpen saw <span class="gain" id="gSharp"></span></button></div></div>
       <div class="mach hid" id="mFire" data-word="ASH" data-side="top"><h4>FIRE</h4>
         <div class="btns"><button id="fire">set fire <span class="gain" id="gFire"></span></button></div></div>
       <div id="chambers" style="display:contents"></div>
@@ -132,7 +134,7 @@ function marks(el){ const w=el.dataset.word,side=el.dataset.side;if(!w||el.query
 /* tuning: 1 kg = 100,000 Energy. One chop = 1 g of wood. */
 const CHOP=0.001,FEED=0.001,HEATCAP=5,COOL=0.03,PREHEAT=0.5,LIFT=200;
 let NAME='',t0=0,last=0;
-const S={mass:10000,wood:0,kj:0,core:0,fly:0,ballE:0,committed:0,stock:0,bought:new Set(),
+const S={sawLvl:1,mass:10000,wood:0,kj:0,core:0,fly:0,ballE:0,committed:0,stock:0,bought:new Set(),
   auto:[false,false],saw:false,ch:[{m:0,heat:0}],bump:Array(40).fill(false),transmitted:false,receiver:0,
   chops:0,fires:0,feeds:0,ignites:0,maxT:0,maxKj:0};
 let C0=S.mass*1e5;
@@ -169,14 +171,17 @@ function chop(){ if(S.mass<CHOP)return; S.mass-=CHOP;S.wood+=CHOP;S.chops++; }
 $('chop').addEventListener('click',()=>{chop();render();});
 /* open fire: 10% of the wood's energy becomes Energy; the rest stays as heat (later the furnace's starting heat) */
 $('fire').addEventListener('click',()=>{ if(S.wood<CHOP-1e-9)return; const c=S.ch[0],E=CHOP*1e5; S.wood-=CHOP;S.kj+=E*0.01;c.heat+=E*0.99;S.fires++;render();});
-$('saw').addEventListener('click',()=>{S.saw=!S.saw;$('saw').textContent='saw: '+(S.saw?'on':'off');});
+$('saw').addEventListener('click',()=>{S.saw=!S.saw;$('sawLbl').textContent='saw: '+(S.saw?'on':'off');});
+/* saw upgrade: each sharpening adds 0.5 g per sec; Energy price rises, kg stays the same */
+const SHARP_KG=0.1,sharpCost=()=>Math.round(1200*Math.pow(1.5,S.sawLvl-1)),sawRate=()=>0.5*S.sawLvl;
+$('sharp').addEventListener('click',()=>{const c=sharpCost();if(S.kj<c||S.mass<SHARP_KG)return;S.kj-=c;S.mass-=SHARP_KG;S.committed+=c+SHARP_KG*1e5;prevE-=c;S.sawLvl++;addKg('mWood',SHARP_KG);render();});
 
 /* furnaces, one box each */
 function addChamber(i){ const d=document.createElement('div');d.className='mach new';d.id='mCh'+i;d.dataset.word=i?'TWO':'ONE';d.dataset.side=i?'bottom':'right';
   d.innerHTML=`<h4>FURNACE ${i?'II':'I'}</h4>
   <div class="row"><span>Temperature</span><span id="t${i}">0°</span></div>
   <div class="row"><span>Wood inside</span><span id="m${i}">0.000 kg</span></div>
-  <div class="btns"><button data-a="feed" data-c="${i}">add wood <span class="gain" id="gFeed${i}"></span></button><button id="ig${i}" class="${i?'':'ghost'}" data-a="ignite" data-c="${i}">burn <span class="gain" id="gIg${i}"></span></button>
+  <div class="btns"><button data-a="feed" data-c="${i}">add wood <span class="gain" id="gFeed${i}"></span></button><button id="ig${i}" class="${i?'':'ghost'}" data-a="ignite" data-c="${i}">burn <span class="gain" id="gIg${i}"></span><span class="gain" id="gPg${i}"></span></button>
   <button id="vt${i}" class="${i?'':'ghost'}" data-a="vent" data-c="${i}">vent <span class="gain" id="gVt${i}"></span></button></div>
   <div class="btns"><button id="auto${i}" class="ghost">arm: off</button></div>`;
   d.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(b)act(b.dataset.a,i);});
@@ -194,7 +199,7 @@ function act(a,i){ const c=S.ch[i];
 const P=[
  {id:'furn',name:'Make furnace',kj:20,kg:0.5,done:()=>{$('mFire').classList.add('hid');addChamber(0);}},
  {id:'ch2',name:'Second furnace',kj:300,kg:0.5,done:()=>{S.ch.push({m:0,heat:0});addChamber(1);}},
- {id:'saw',name:'Saw',kj:800,kg:0.2,done:()=>show('saw')},
+ {id:'saw',name:'Saw',kj:800,kg:0.2,done:()=>{show('saw');show('sharp');}},
  {id:'af0',name:'Feed arm I',kj:1500,kg:0.5,done:()=>show('auto0')},
  {id:'af1',name:'Feed arm II',kj:1500,kg:0.5,done:()=>show('auto1')},
  {id:'rec',name:'Recorder',kj:3000,kg:0.3,done:()=>{show('mRec');buildPens();}},
@@ -274,7 +279,7 @@ function tick(){ const now=Date.now(),dt=(now-last)/1000;last=now;
   const d=Math.min(S.kj,draw*dt);S.kj-=d;S.core+=d;
   /* furnaces always cool toward 0°; the heat they lose flows into the broken CORE */
   S.ch.forEach(c=>{const loss=c.heat*(1-Math.exp(-COOL*dt));c.heat-=loss;S.core+=loss;});
-  if(S.saw){sawT+=dt;if(sawT>=2){sawT=0;chop();}}
+  if(S.saw){sawT+=dt;const iv=1/sawRate();while(sawT>=iv){sawT-=iv;chop();}} /* 1 g per cut */
   S.auto.forEach((on,i)=>{if(on&&S.ch[i]&&Math.random()<dt/3){act('feed',i);act('ignite',i);}});
   if(S.bought.has('rot')&&S.ch[1]){ const r=+$('rate').value/100,[a,b]=S.ch,hot=a.heat>=b.heat?a:b,cold=hot===a?b:a;
     const q=r*0.02*(hot.heat-cold.heat)/2*dt; if(q>0){const w=q*(T(hot)-T(cold))/Math.max(1,T(hot));hot.heat-=q;S.fly+=w;cold.heat+=q-w;} }
@@ -301,7 +306,9 @@ function render(){ S.maxKj=Math.max(S.maxKj,S.kj); reveal();
   const s=Math.floor((Date.now()-t0)/1000);$('up').textContent=[s/3600,s/60%60,s%60].map(x=>String(Math.floor(x)).padStart(2,'0')).join(':');
   S.ch.forEach((c,i)=>{const t=$('t'+i);if(t){const tc=T(c);t.textContent=deg(tc);t.style.color=tc>100?`rgb(${Math.round(Math.min(1,(tc-100)/100)*210)},0,0)`:'';$('m'+i).textContent=kg(c.m);
     const e=eff(tc); $('gFeed'+i).textContent='+'+grams(FEED);
-    $('gIg'+i).textContent=c.m>0?'+'+fmt(c.m*1e5*e)+' Energy':'+0 Energy'; $('gVt'+i).textContent='+'+grams(c.heat/1e5);}});
+    $('gIg'+i).textContent=c.m>0?'+'+fmt(c.m*1e5*e)+' Energy':'+0 Energy'; $('gPg'+i).textContent=fmt(100*e)+' per g'; $('gVt'+i).textContent='+'+grams(c.heat/1e5);}});
+  $('gSaw').textContent='+'+sawRate().toFixed(1)+' g per sec';
+  $('gSharp').textContent='+0.5 g per sec · '+fmt(sharpCost())+' Energy · '+SHARP_KG+' kg'; $('sharp').disabled=S.kj<sharpCost()||S.mass<SHARP_KG;
   $('gChop').textContent='+'+grams(CHOP)+' wood'; $('gFire').textContent='+'+fmt(CHOP*1e5*0.01)+' Energy'; $('gEng').textContent='+'+fmt(S.fly)+' Energy';
   $('omega').textContent=Math.sqrt(S.fly/5).toFixed(2);$('stock').textContent=S.stock;
   $('lift').disabled=ball.phase!=='idle'||S.fly<LIFT;
