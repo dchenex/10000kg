@@ -245,11 +245,11 @@ $('engage').addEventListener('click',()=>{S.kj+=S.fly;S.fly=0;render();});
    Its energy (height above the floor + motion) is always on the ledger as S.ballE; its speed is always derived from that energy,
    so physics can never create Energy. Lifting or throwing it costs Energy; bounces and friction lose energy to the CORE;
    bumpers in the chute and the converter at the chute's bottom turn energy back into Energy. */
-const FLOOR_GET=0.3,FLOOR_LOSE=0;  /* the ball never loses heat: each floor impact captures 30% as Energy and the ball bounces back with the rest */
-const K=0.35,R=11,GRAV=1500,BOUNCE=1,FRICTION=1,MAXV=2500;   /* elastic bounces, no friction: the ball never loses heat */  /* K = Energy per pixel of height for the 1 kg ball */
+const FLOOR_GET=0.3,FLOOR_LOSE=0.35;  /* each floor impact: 30% captured as Energy, 35% heat to the CORE, 35% bounces back */
+const K=0.35,R=18,GRAV=1500,BOUNCE=0.6,FRICTION=0.97,DRAG=0.15,MAXV=2500;   /* each bounce keeps about 35% of the energy (settles in ~4 bounces from the top); the rest, plus sliding friction and a slight drag, is heat for the CORE */  /* K = Energy per pixel of height for the 1 kg ball */
 const bEl=document.createElement('div');bEl.id='ballEl';bEl.className='hid';bEl.setAttribute('aria-label','Ball: drag to lift or throw');
-Object.assign(bEl.style,{position:'absolute',width:2*R+'px',height:2*R+'px',borderRadius:'50%',border:'1px solid #000',zIndex:20,touchAction:'none',cursor:'grab',
-  background:'radial-gradient(circle at 35% 30%, #fff 0, #ccc 30%, #666 75%, #333 100%)'});
+Object.assign(bEl.style,{position:'absolute',width:2*R+'px',height:2*R+'px',borderRadius:'50%',border:'1px solid #500',zIndex:20,touchAction:'none',cursor:'grab',
+  background:'radial-gradient(circle at 35% 30%, #fff 0, #f66 25%, #c00 65%, #600 100%)'});
 document.body.appendChild(bEl);
 let ball={x:0,y:0,vx:0,vy:0,held:false,res:0,inChute:false,next:0,trail:[],floor:0};
 const busy=()=>ball.held;
@@ -284,6 +284,8 @@ function physics(dt){
   {const nf=pageH()-R; if(nf!==ball.floor){ if(!ball.held&&Math.abs(ball.y-ball.floor)<1)ball.y=nf; ball.floor=nf; }}
   if(ball.held){payDeficit();return;}
   ball.support=false; const py=ball.y; ball.vy+=GRAV*dt; ball.x+=ball.vx*dt; ball.y+=ball.vy*dt;
+  /* drag: a small share of the ball's motion becomes heat in the CORE every moment, so it always comes to rest */
+  {const k0=S.ballE-PE(ball.y); if(k0>0)loseKE(k0*(1-Math.exp(-DRAG*dt)));}
   /* speed always follows from the stored energy: nothing is created */
   let ke=S.ballE-PE(ball.y); if(ke<0){ke=0;} const sp=Math.hypot(ball.vx,ball.vy),want=Math.sqrt(2*GRAV*ke/K);
   if(sp>0){ball.vx*=want/sp;ball.vy*=want/sp;}
@@ -309,7 +311,7 @@ function physics(dt){
   if(!ball.inChute) colliders().forEach(hitRect);
   payDeficit();
   /* settle: a slow ball resting on something stops, its last motion lost to the CORE */
-  if(ball.support&&keOf()<0.05&&Math.abs(ball.vy)<20){ const k=Math.max(0,S.ballE-PE(ball.y)); S.kj+=k;S.ballE-=k;   /* the last bit of motion when it settles comes back as Energy */ ball.vx=ball.vy=0; }
+  if(ball.support&&Math.hypot(ball.vx,ball.vy)<200){ const k=Math.max(0,S.ballE-PE(ball.y)); loseKE(k);   /* the last bit of motion when it settles is lost to friction (heat to the CORE) */ ball.vx=ball.vy=0; }
 }
 /* if the layout ever lifts the ball (a box growing under it), its new height energy is paid for: Energy first, then the CORE */
 function payDeficit(){ const d=PE(ball.y)-S.ballE; if(d<=0)return; const a=Math.min(d,S.kj); S.kj-=a; S.core-=d-a; S.ballE+=d; }
