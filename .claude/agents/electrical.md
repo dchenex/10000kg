@@ -16,6 +16,12 @@ Not built yet; details are still being designed. Before building, read the desig
 ## Must stay fun in every stage
 Electrical can't go dead once nuclear arrives, and it must keep thermal and mechanical worth tending. When you design it, say how each earlier stage still matters and how this one will still matter later.
 
+## Shared design rules (all four stages)
+- **Goal:** the stage's goal is to balance energy, or to make its station's number go up. Say plainly which one it is.
+- **Minimal:** few machines, few buttons, few numbers on screen. Depth comes from simple rules working together, not from adding more things.
+- **One page:** all four stages will eventually sit side by side on the same page, so this stage has to stay small and uncluttered. Text does most of the work, like Universal Paperclips.
+- **Hands-on:** the stage has one hands-on action that rewards attention or timing, beyond pressing buttons. Its automatic version is always a little worse, so a player who pays attention does better.
+
 ## Rules
 Follow `CLAUDE.md`. For this stage especially:
 - Every machine is its own bordered box with a resonance word, costs both Energy and kg, and shows its kg in its corner.

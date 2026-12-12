@@ -16,6 +16,12 @@ Reaching nuclear must not make the earlier stages pointless. Thermal, mechanical
 - the CORE: `S.core`, `CORE_CAP`, `CORE_NEED`, `S.coreOn`, its rows in `render()`
 - the background drain in `tick()` that sends Energy from running machines into the CORE
 
+## Shared design rules (all four stages)
+- **Goal:** the stage's goal is to balance energy, or to make its station's number go up. Say plainly which one it is.
+- **Minimal:** few machines, few buttons, few numbers on screen. Depth comes from simple rules working together, not from adding more things.
+- **One page:** all four stages will eventually sit side by side on the same page, so this stage has to stay small and uncluttered. Text does most of the work, like Universal Paperclips.
+- **Hands-on:** the stage has one hands-on action that rewards attention or timing, beyond pressing buttons. Its automatic version is always a little worse, so a player who pays attention does better.
+
 ## Rules
 Follow `CLAUDE.md`. For this stage especially:
 - Every bit of lost heat and drained Energy in the game ends up in the CORE. Never let energy vanish.

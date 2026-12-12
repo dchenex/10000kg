@@ -26,6 +26,12 @@ Thermal can't go dead once mechanical, electrical and nuclear arrive. Later stag
 - feeders (`S.fd`, `fdRate()`, `fuCost()`) and auto burn (`S.ab`, `S.set`)
 - their labels in `render()`, and the thermal projects in `P[]` (furnace, saw, feeders, auto burn, second furnace)
 
+## Shared design rules (all four stages)
+- **Goal:** the stage's goal is to balance energy, or to make its station's number go up. Say plainly which one it is.
+- **Minimal:** few machines, few buttons, few numbers on screen. Depth comes from simple rules working together, not from adding more things.
+- **One page:** all four stages will eventually sit side by side on the same page, so this stage has to stay small and uncluttered. Text does most of the work, like Universal Paperclips.
+- **Hands-on:** the stage has one hands-on action that rewards attention or timing, beyond pressing buttons. Its automatic version is always a little worse, so a player who pays attention does better.
+
 ## Rules
 Follow `CLAUDE.md`. For this stage especially:
 - Temperature starts at 0°, is best at 100°, and always cools toward 0°. Heat that leaves goes to the CORE.
